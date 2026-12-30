@@ -77,7 +77,7 @@ label{margin:12px 0 6px;color:#dbdfd6}
 .row{display:flex;gap:7px;margin-top:8px}.row>*{flex:1}
 #solo{width:100%;margin:17px 0 2px;font-size:16px}
 #code{max-width:90px;text-align:center;letter-spacing:2px}
-#status{color:#ffc274;margin-top:10px;line-height:1.4}
+#status{overflow-wrap:anywhere;color:#ffc274;margin-top:10px;line-height:1.4}
 #full{position:fixed;top:14px;right:16px;width:42px;height:42px;padding:0;font-size:22px}
 #hud,#shade,#pad{pointer-events:none}#hud button,#pad button{pointer-events:auto}
 #hud button{font:bold 11px monospace;padding:10px}
@@ -137,7 +137,7 @@ i{display:block;width:145px;height:5px;margin:6px 0;background:#121e21ae}i div{h
 <div style="display:grid;grid-template-columns:1.65fr 1fr;gap:8px"><div style="min-width:0"><label for="kit">Primary weapon</label><select id="kit"></select></div><div style="min-width:0"><label for="quality">Graphics</label><select id="quality"></select></div></div>
 <button class="gold" id="solo">Enter reserve &nbsp; →</button>
 <div style="font:12px/1.35 Arial;margin-top:12px;color:#f6d79b">Online / LAN Room (Works across Ethernet, Wi-Fi &amp; Mobile Data)</div><div class="row"><button id="host">Host room</button><input id="code" inputmode="numeric" maxlength="4" placeholder="0000"><button id="join">Join room</button></div>
-<div id="status">Preparing terrain…</div>
+<div id="status" role="status" aria-live="polite">Preparing terrain…</div>
 </article></div>
 <div id="shade" hidden></div>
 <div id="hud" hidden>
@@ -724,25 +724,64 @@ function simulate(dt){
  if(p.channel){if(p.walking)p.channel=0;else if((p.channel-=dt)<=0)camp(p)}
  }
  ballistics(dt);dtAI+=dt;if(dtAI>.095){ai(dtAI);dtAI=0}if(day>tick){populateWild();tick=day+2}}
+const iceServers = [
+  {
+    urls: "stun:stun.relay.metered.ca:80",
+  },
+  {
+    urls: "turn:global.relay.metered.ca:80",
+    username: "6c46a79401220807e73f256b",
+    credential: "Y3ksfA7vJDxkGyDR",
+  },
+  {
+    urls: "turn:global.relay.metered.ca:80?transport=tcp",
+    username: "6c46a79401220807e73f256b",
+    credential: "Y3ksfA7vJDxkGyDR",
+  },
+  {
+    urls: "turn:global.relay.metered.ca:443",
+    username: "6c46a79401220807e73f256b",
+    credential: "Y3ksfA7vJDxkGyDR",
+  },
+  {
+    urls: "turns:global.relay.metered.ca:443?transport=tcp",
+    username: "6c46a79401220807e73f256b",
+    credential: "Y3ksfA7vJDxkGyDR",
+  },
+];
+let inputSeq=0,stateSeq=0,latestState=-1;
+function roomStatus(message){
+ $('status').textContent=message;
+ if(playing)note(message,6)
+}
+function connectionError(e){
+ return e?.message||e?.type||String(e||'Unknown connection error')
+}
 let peer,server,links=new Map(),netTime=0,timeout;
 const username=()=>$('name').value.trim().slice(0,16)||'Hunter',primary=()=>+$('kit').value;
 function sendTo(id,msg){let c=links.get(id);if(c?.open)c.send(msg)}
 function broadcast(msg){for(let id of links.keys())sendTo(id,msg)}
 function pose(p){let {x,y,z,yaw,pitch,sprint,walking,prone,crouch,epoch,steering,throttle,vy,onGround,highestAirY,rise,carryX,carryZ,slideX,slideZ}=p;return {x,y,z,yaw,pitch,sprint,walking,prone,crouch,epoch,steering,throttle,vy,onGround,highestAirY,rise,carryX,carryZ,slideX,slideZ}}
-function command(cmd,arg){if(!playing)return;let p=selfP();if(role==='guest'){if(server?.open)server.send({pose:pose(p),cmd,arg})}else act(p,cmd,arg)}
-function snapshot(c,p){if(c.open&&c.bufferSize<3)c.send({players,fleet,animals:animals.filter(a=>dist(a,p)<290),loot:loot.filter(l=>dist(l,p)<280),day})}
+function command(cmd,arg){if(!playing)return;let p=selfP();if(role==='guest'){if(server?.open)server.send({seq:++inputSeq,pose:pose(p),cmd,arg})}else act(p,cmd,arg)}
+function snapshot(c,p){if(c.open&&c.bufferSize<3)c.send({seq:++stateSeq,players,fleet,animals:animals.filter(a=>dist(a,p)<290),loot:loot.filter(l=>dist(l,p)<280),day})}
 function sync(dt){
  if(role==='solo'||(netTime-=dt)>0)return;
  netTime=role==='guest'?.048:.091;
  if(role==='host'){for(let [id,c] of links)snapshot(c,players[id])}
- else if(server?.open)server.send({pose:pose(selfP())})}
+ else if(server?.open)server.send({seq:++inputSeq,pose:pose(selfP())})}
 function accept(c){
  let id=c.peer;if(!/^rlg-[a-z0-9]+$/.test(id)||links.has(id)){c.close();return}
  c.on('open',()=>{
  if(links.size>=9){c.send({reject:'Room is full'});setTimeout(()=>c.close(),450);return}
  let kit=clamp(floor(+c.metadata?.kit||0),0,7),p=players[id]=player(id,String(c.metadata?.name||'Hunter').slice(0,16),kit);
  p.primary=kit;links.set(id,c);snapshot(c,p);announce(p.name+' joined');
- c.on('data',m=>{if(!m?.pose||m.pose.epoch!==p.epoch)return;
+ let lastPose=-1;
+ c.on('data',m=>{if(!m?.pose||m.pose.epoch!==p.epoch||links.get(id)!==c)return;
+ // Unordered updates must never move a hunter back to an older position.
+ if(Number.isSafeInteger(m.seq)){
+  if(m.seq<=lastPose){if(m.cmd)act(p,m.cmd,m.arg);return}
+  lastPose=m.seq
+ }
  let {x,y,z,yaw,pitch,sprint,walking,prone,crouch}=m.pose;
  if(![x,y,z,yaw,pitch].every(Number.isFinite)||max(abs(x),abs(z))>1999)return;
  if(mounted(p)){
@@ -753,37 +792,65 @@ function accept(c){
  Object.assign(p,{x,y:clamp(y,ground(x,z),800),vy:clamp(+m.pose.vy||0,-220,60),onGround:!!m.pose.onGround,z,yaw,pitch:clamp(pitch,-1.52,1.52),sprint:!!sprint,walking:!!walking,prone:!!prone,crouch:!!crouch})}
  if(m.cmd)act(p,m.cmd,m.arg)})});
  function lost(){if(links.get(id)!==c)return;let p=players[id];links.delete(id);dismount(p);p.online=false;if(p.tags.length)loot.push({x:p.x,z:p.z,tags:p.tags,time:day});p.tags=[];announce(p.name+' disconnected')}
- c.on('close',lost);c.on('error',lost)}
+ c.on('close',lost);c.on('error',e=>{lost();roomStatus(connectionError(e))})}
 function receive(m){
  if(m.reject)return failure(m.reject);
  if(m.wave)wave(...m.wave);if(m.call)roar(...m.call);if(m.note)note(m.note);if(m.fx)effects(...m.fx);
  if(!m.players)return;
+ if(Number.isSafeInteger(m.seq)){if(m.seq<=latestState)return;latestState=m.seq}
  let old=selfP(),p=m.players[me];if(!p)return;
  if(old&&old.epoch===p.epoch){if(mounted(p))Object.assign(p,{yaw:old.yaw,pitch:old.pitch,steering:old.steering,throttle:old.throttle});else Object.assign(p,pose(old))}
  fleet=m.fleet;lastRigPacket=time;
  players=m.players;day=m.day;animals=m.animals;loot=m.loot;
- if(!playing)enter()}
-function failure(msg){if(playing){note(msg,8);return}
- clearTimeout(timeout);let prev=peer;peer=null;prev?.destroy();$('status').textContent=msg}
+ if(!playing){enter();roomStatus('Connected! Room '+room)}}
+function failure(msg){
+ if(playing){roomStatus(msg);return}
+ clearTimeout(timeout);let prev=peer;peer=null;server=null;prev?.destroy();roomStatus(msg)
+}
+function leaveRoom(msg){
+ if(playing){
+  playing=false;engineAudio();for(let m of models)m.g.visible=false;
+  clearInput();panel='';rideView='';document.exitPointerLock?.();
+  $('panel').hidden=$('hud').hidden=$('pad').hidden=$('shade').hidden=true;
+  $('menu').hidden=false;players={};animals=[];loot=[];shots=[]
+ }
+ failure(msg)
+}
 function start(mode){
- if(playing)return;clearTimeout(timeout);let prev=peer;peer=null;prev?.destroy();role=mode;me='host';room='';
+ if(playing)return;
+ clearTimeout(timeout);let prev=peer;peer=null;server=null;prev?.destroy();
+ role=mode;me='host';room='';inputSeq=stateSeq=netTime=0;latestState=-1;
  if(mode==='solo'){enter();return}
  room=mode==='host'?String(1000+floor(random()*9000)):$('code').value.trim();
  if(!/^\d{4}$/.test(room))return failure('Enter a four-digit room code.');
- $('status').textContent='Connecting to PeerJS…';
+ roomStatus(role==='host'?'Creating room…':'Connecting to room service…');
  if(role==='guest')me='rlg-'+random().toString(36).slice(2);
- let id='ridge26-'+room,client=peer=new Peer(role==='host'?id:me,{secure:true,config:{iceServers:[
- {urls:'stun:stun.l.google.com:19302'},
- {urls:'stun:stun1.l.google.com:19302'},
- {urls:'stun:stun.cloudflare.com:3478'}
- ]}});
- timeout=setTimeout(()=>failure('Could not connect directly. Check the room code and internet connection, then try again.'),20000);
- client.on('error',e=>{if(client!==peer)return;if(e.type==='unavailable-id'&&role==='host'&&!playing)return start('host');failure('PeerJS • '+e.type+' — check network and code.')});
- client.on('connection',c=>{if(role==='host')accept(c);else c.close()});
- client.on('open',()=>{if(client!==peer)return;if(role==='host')enter();else{
- server=client.connect(id,{reliable:true,metadata:{name:username(),kit:primary()}});
- server.on('data',receive);server.on('error',()=>failure('Host unavailable.'));
- server.on('close',()=>{if(client!==peer)return;if(playing){playing=false;if(typeof engineAudio==='function')engineAudio();for(let m of models)m.g.visible=false;clearInput();panel='';rideView='';document.exitPointerLock?.();$('panel').hidden=true;$('hud').hidden=$('pad').hidden=true;$('menu').hidden=false;players={};animals=[]}failure('Room closed. Start a new hunt.')})}})}
+ const hostId='ridge26-'+room;
+ try{
+  const client=peer=new Peer(role==='host'?hostId:me,{secure:true,config: { iceServers }});
+  timeout=setTimeout(()=>{if(peer===client&&!playing)failure('Connection timed out. Check the room code and network, then retry.')},35000);
+  client.on('error',e=>{
+   if(client!==peer)return;
+   if(e.type==='unavailable-id'&&role==='host'&&!playing)return start('host');
+   failure(connectionError(e))
+  });
+  client.on('connection',c=>{if(client===peer&&role==='host')accept(c);else c.close()});
+  client.on('open',()=>{
+   if(client!==peer||playing)return;
+   if(role==='host'){enter();roomStatus('Room Ready: '+room);return}
+   roomStatus('Connecting to Host...');
+   try{
+    const link=server=client.connect(hostId,{reliable:false,metadata:{name:username(),kit:primary()}});
+    if(!link)return failure('Could not open a connection to the host.');
+    const current=()=>client===peer&&server===link;
+    link.on('open',()=>{if(current()&&!playing)roomStatus('Connected to host. Syncing world…')});
+    link.on('data',data=>{if(current())receive(data)});
+    link.on('error',e=>{if(current())leaveRoom(connectionError(e))});
+    link.on('close',()=>{if(current())leaveRoom('Room closed. Start a new hunt.')})
+   }catch(e){failure(connectionError(e))}
+  })
+ }catch(e){failure(connectionError(e))}
+}
 function enter(){
  resetCursor();clearTimeout(timeout);
  if(role!=='guest'){fleet=rigs.map(newRig);let p=players.host=player(me,username(),primary());p.primary=p.kit;
