@@ -70,7 +70,7 @@ i{display:block;width:145px;height:5px;margin:6px 0;background:#121e21ae}i div{h
 #sessionCode{align-self:center;letter-spacing:2px;font:bold 16px monospace}#solo:disabled{opacity:.72;cursor:wait}#ret svg{display:none}#ret.scope svg{display:block;width:100%;height:100%;border-radius:50%;box-shadow:inset 0 0 5vmin 1.4vmin #001517cf;pointer-events:none}
 #account{background:#0e2121df;border:1px solid #99bba744;border-radius:7px;padding:10px 12px;font-size:13px}
 #rank,summary{color:#ffca81}summary{cursor:pointer}#syncState,#entries{font-size:12px;line-height:1.6;color:#c4d8ce;overflow-wrap:anywhere;margin:5px 0}#entries{white-space:pre-line}
-</style><link rel="stylesheet" href="market.css">
+</style><link rel="stylesheet" href="briefing.css"><link rel="stylesheet" href="market.css">
 <body>
 <div id="menu"><article>
 <small><svg width="44" height="21" viewBox="0 0 44 21" style="vertical-align:middle"><path fill="#ffb552" d="M0 20L15 2l6 8 7-10 16 20H33l-5-11-8 11-5-10-8 10Z"/></svg> &nbsp; NORTH RANGE &nbsp; / &nbsp; 16 KM²</small>
@@ -84,10 +84,12 @@ i{display:block;width:145px;height:5px;margin:6px 0;background:#121e21ae}i div{h
 <div style="display:grid;grid-template-columns:1.65fr 1fr;gap:8px"><div style="min-width:0"><label for="kit">Primary weapon</label><select id="kit"></select></div><div style="min-width:0"><label for="quality">Graphics</label><select id="quality"></select></div></div>
 <button class="gold" id="solo">Enter reserve &nbsp; →</button>
 <div style="font:12px/1.35 Arial;margin-top:12px;color:#f6d79b">Online / LAN Room · 2–10 hunters</div><div class="row"><button id="host">Host room</button><input id="code" autocapitalize="characters" autocomplete="off" spellcheck="false" maxlength="9" aria-label="Room code" placeholder="HUNT"><button id="join">Join room</button><b id="sessionCode" hidden></b><button id="leave" hidden>Leave room</button></div>
-<div id="status" role="status" aria-live="polite">Preparing terrain…</div>
+<button type="button" id="replayIntro">▷　Replay introduction</button><div id="status" role="status" aria-live="polite">Preparing terrain…</div>
 </article></div>
 <div id="shade" hidden></div>
 <div id="hud" hidden>
+<aside id="firstHunt" hidden><div id="questLabel"></div><div id="questName"></div><div id="questTip"></div><div id="questBar"><div></div></div></aside>
+<div id="guidePin" hidden></div><div id="drawGauge" hidden><div></div><span></span></div>
 <div id="cursorHint" hidden style="position:absolute;left:50%;top:65%;transform:translateX(-50%);padding:10px 15px;border:1px solid #ffbd6a77;border-radius:5px;background:#102020e8;color:#ffcd81;text-align:center;pointer-events:none">Cursor free · Click game to resume</div>
 <div id="boss" hidden><span id="bossHp"></span><span id="bossName"></span><div style="background:#170e0b;margin-top:5px"><div id="bossFill"></div></div><span id="danger"></span></div><div id="top"></div><div id="compass"></div><div id="actions"><button id="wallet" onclick="window.lodge.open('market')"></button> <button id="home">T · Camp</button> <button id="board">Tab · Scores</button> <button id="settings">☰</button></div>
 <div id="ret"><svg viewBox="0 0 400 400" aria-hidden="true">
@@ -124,8 +126,23 @@ i{display:block;width:145px;height:5px;margin:6px 0;background:#121e21ae}i div{h
 <header><div><small>RIDGELINE　/　NORTH RANGE</small><h2 id="sectionName"></h2></div><strong id="balance"></strong><button id="exitShop" aria-label="Close">✕</button></header>
 <nav><button id="stock">Market</button><button id="atlas">Journal</button><input type="search" placeholder="Search" id="findItem" aria-label="Search"><select id="rarity" aria-label="Rank"><option>All ranks</option><option>Normal</option><option>Rare</option><option>Epic</option><option>Legendary</option></select></nav>
 <div id="info"></div><main id="goods"></main><footer id="shopHelp"></footer></dialog>
+<link rel="stylesheet" href="first-hunt.css">
+<script src="./js/archery.js"></script>
+<script src="./js/first-hunt.js"></script>
 <script src="./js/market.js"></script>
 <script src="./js/journal.js"></script>
+<dialog id="briefing" aria-labelledby="introTitle">
+ <header><div><svg viewBox="0 0 44 21" width="44" height="21" aria-hidden="true"><path fill="#ffbb60" d="M0 20L15 2l6 8 7-10 16 20H33l-5-11-8 11-5-10-8 10Z"/></svg> RIDGELINE</div>
+ <button id="bSkip">Skip intro　↗</button></header>
+ <section id="bText" aria-live="polite">
+ <small id="bLabel"></small><h2 id="introTitle"></h2><p id="bCopy"></p>
+ <div id="bTips"></div>
+ </section>
+ <aside><span aria-hidden="true">⌖</span><div><small id="bRank"></small><strong id="bName"></strong></div></aside>
+ <footer><div id="bProgress"><span id="bCounter"></span><i></i><i></i><i></i></div>
+ <button id="bBack">Back</button><button class="gold" id="bNext">Next　→</button></footer>
+</dialog>
+<script src="./js/briefing.js"></script>
 <script>loadHighland();frame()</script>
 <script type="module">
 window.openMqttRoom=async function(s,roomCode){

@@ -1,0 +1,31 @@
+#firstHunt,#guidePin,#drawGauge{position:absolute;pointer-events:none;letter-spacing:0;text-transform:none;line-height:1.28}
+#firstHunt{top:50%;right:16px;transform:translateY(-50%);width:clamp(180px,18vw,242px);border-left:3px solid #ffbb60;background:linear-gradient(100deg,#09191afa,#101d1ed9);padding:13px;border-radius:3px 8px 8px 3px;box-shadow:0 5px 22px #0003}
+#questLabel{color:#ffc56e;font:bold 10px monospace;letter-spacing:1px}
+#questName{font:bold 16px Arial;margin:6px 0 3px}
+#questTip{font:13px/1.32 Arial;color:#d0dfd6}
+#questBar{margin-top:10px;background:#edf3e52b;height:3px}
+#questBar div,#drawGauge div{height:100%;background:#ffba58;transition:width .13s linear}
+#guidePin{transform:translate(-50%,-100%);padding:4px 7px;color:#ffda8b;background:#081a19ca;font:bold 11px Arial;border-radius:5px;white-space:nowrap}
+#drawGauge{width:110px;left:50%;top:64%;height:4px;transform:translateX(-50%);background:#0007}
+#drawGauge span{position:absolute;top:7px;left:50%;transform:translateX(-50%);font:bold 12px Arial;white-space:nowrap;text-shadow:0 1px 3px black}
+@media(pointer:coarse),(max-height:560px),(max-width:760px){
+ #firstHunt{padding:7px;right:8px;width:153px}#questLabel{font-size:9px;letter-spacing:.3px}#questName{font-size:13px;margin:3px 0}#questTip{font-size:11px}#questBar{margin-top:4px}
+}
+@media(pointer:coarse){
+ #firstHunt{top:35%;right:74px;max-width:29vw}#guidePin{font-size:10px}
+}
+@media(pointer:coarse) and (orientation:portrait){
+ #firstHunt{top:37%;right:7px;max-width:42vw}
+}
+
+@media(pointer:coarse) and (orientation:landscape) and (min-height:390px){
+ #firstHunt{top:45%}
+}
+@media(pointer:coarse) and (orientation:landscape) and (max-height:389px){
+ #firstHunt{top:40%;padding:5px}
+}
+#hud:has(#squad.many:not([hidden])) #firstHunt{right:16px;top:58%}
+@media(pointer:coarse){
+ #hud:has(#squad.many:not([hidden])) #firstHunt{right:74px;top:43%}
+ #hud:has(#squad.many:not([hidden])) #squad{max-height:20vh;overflow:auto;pointer-events:auto;touch-action:pan-y}
+}

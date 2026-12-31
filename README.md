@@ -1,3 +1,25 @@
+# Ridgeline • First hunt and weapon animation update
+
+Upload all extracted files and folders together. Keep index.html in the published root, alongside first-hunt.css. Include both js/first-hunt.js and js/archery.js. Refresh every multiplayer device and start a new room with everyone on this release. No new Firestore rules are needed.
+
+## First hunt
+
+The right-side tracker points to a nearby deer. Down or tranquilize a deer yourself for 20 coins, harvest your own deer for 20, and carry its tag back to camp for 30 plus the 30 completion bonus. Normal harvest rewards, contract XP and trophy points still apply. Use F outside camp within 4.8 m to harvest and T while standing still to return. Mobile players can use Harvest and Camp.
+
+If you lose the tag or leave before banking, hunt another deer. Previously earned steps do not pay twice. Existing players also get this new mission once per save. The profile stores progress as book.firstHunt. Guest saves are local. A signed-in profile syncs through the same Firestore transaction as the market. Check the journal summary in the lobby for total bonus coins earned.
+
+## Archery
+
+Choose Compound bow from the primary weapon list. Hold the left mouse button or touch Fire to draw. Release to shoot. A tap draws and releases automatically. Use R or Load when empty. Opening the menu cancels a draw. The crossbow uses a separate cocking and bolt-loading animation. Recover missed arrows and bolts using the harvest action.
+
+# Ridgeline • First hunt introduction
+
+Deploy this folder's contents to the GitHub Pages root. Include briefing.css and js/briefing.js. Existing Firestore rules and profiles are unchanged.
+
+Three live wildlife scenes introduce movement, harvesting, banking trophies, and legendary hunting. Use Next and Back, the arrow keys, or a horizontal swipe. Skip intro or press Escape to close. Replay introduction is available in the lobby before joining a room.
+
+Completion is local to the browser, device and site. A new device, a different site, private browsing or cleared storage can show the introduction again. Localhost and GitHub Pages have separate flags. If browser storage is blocked, skipping still works for the current visit.
+
 # Ridgeline • Market edition
 
 Deploy the extracted contents together at the same GitHub Pages path as your existing index.html. Include market.css, the complete js folder and assets. Keep all players on the same release. Your existing Firebase configuration and published Hunters rules work with this update.
