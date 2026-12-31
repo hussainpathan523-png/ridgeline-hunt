@@ -1,0 +1,58 @@
+# Ridgeline • Market edition
+
+Deploy the extracted contents together at the same GitHub Pages path as your existing index.html. Include market.css, the complete js folder and assets. Keep all players on the same release. Your existing Firebase configuration and published Hunters rules work with this update.
+
+- Sign in with the same Google account and wait for Cloud synced before hunting. Guest saves stay in the same browser and origin. Avoid concurrent sessions and tabs for a single account.
+- B opens the weapon market. Select the price twice to confirm a purchase. Equipping a model sets its weapon class as primary, immediately on foot at camp or on your next return. An equipped model applies only to its weapon class. Remove restores the standard finish and power. Original weapons remain available.
+- J opens the journal. Search any of the 117 species or filter by rank. Numbers show base rewards. Each fresh animal harvest immediately pays coins, even if you later die. Dropped tags and recovered arrows never award extra coins. Bank trophies for points and XP. Older trophies and XP stay intact. Coins start with new harvests.
+- M opens the field menu, Tab shows standings, F harvests or recovers loot outside camp. On touch devices tap the coin balance for the market and use the Journal tab.
+- The book.market field saves balance, owned model IDs and active selection. The new game ignores this entry when counting trophies. Older builds cannot display the new inventory correctly. Client-generated stats and inventory are for casual play only. This build has no real-money purchases.
+
+
+
+Extract this complete build into your published folder. Keep js/hunters.js with the other scripts. Update and refresh every device including the host before creating a room. Reload duration is controlled by the host.
+
+Other hunters now have articulated movement, visible weapons, firing and reloading, prone and crouched poses, jump poses and seated driver and passenger animations. The new character is visible to other players. Your own view stays first person. The equipment is original procedural geometry.
+
+The display smooths remote movement and guest reloads without changing Trystero or the room protocol. Long interruptions in the connection can still cause corrections. The game retains the previous critical-hit, damage, streak, carried-score and radar HUD features.
+
+### Armory and wildlife territories
+
+This ZIP includes the complete game. Deploy the contents together. Refresh all devices so everyone uses the same build. The host controls spawns, wildlife movement and health.
+
+### Leaving a hunt
+
+Open the field guide with M or the menu icon, or open the scoreboard with Tab or Scores. Select **Exit to main menu** and confirm with the same button. A guest drops carried tags, and their banked points stay on the host's board as an offline entry. Joining again creates a new hunter entry. A host who exits closes the room and its scoreboard. Solo exit ends the current run.
+
+### Field guide
+
+The original eight loadouts have new first-person details and gloves. The bolt rifle has a 4× and 8× reticle. Change power with the mouse wheel or mobile zoom control. Reload with R or the touch control. The lens reflection is decorative. The aiming view uses the live world camera.
+
+Wildlife has bounded home ranges. Look west in grassland for lions, zebras and African elephants, in pine forest for deer and wolves, and beside the marsh for crocodiles and hippos. The rocky highlands hold ibex and mountain sheep. Polar bears only appear in the high snow belt at 145 m elevation or higher. These are game habitats, with some species sharing multiple zones. The complete table is in js/habitats.js.
+
+Health multipliers relative to Phase 2 are 1.5× for hares, 1.85× for heavy or high-health ordinary wildlife, 2.55× for other ordinary wildlife, 1.35× for epic animals and 1.2× for legendary bosses. Health rounds up. Weapon damage against other players is unchanged.
+
+### Wildlife models
+
+This complete build includes the Phase 1 environment. Keep js/wildlife.js beside js/fauna.js. No additional animal packs are required.
+
+All 117 entries use original skinned meshes generated locally from shared body plans. Close relatives can share a silhouette. Body proportions, coats and features vary by family and species. Animation is calculated from the existing AI state on each device. This keeps bones out of multiplayer packets. Idle motion and step timing can differ between screens.
+
+The simulation still uses its original simplified hit volumes, so antlers, tails and other extremities are cosmetic. On slower devices a new species may briefly cost extra frame time when its mesh is first generated. Lower graphics settings reduce animal shadow range.
+
+### GitHub Pages
+1. Back up the deployed version. Extract the ZIP.
+2. In the folder GitHub Pages publishes, put **index.html**, **assets/** and **js/** together. Keep their exact names and capitalization. Include the credits and license. Do not upload just the ZIP.
+3. Commit the changes. When the deployment finishes, refresh the page on each device. All hunters should play the same build.
+
+### Test before replacing your live version
+You can also put this build in a subfolder such as **preview/** and open its URL on GitHub Pages. For local testing on Windows, open a terminal inside this folder and run `py -m http.server 8000`. Open http://localhost:8000/ in Chrome. On Mac or Linux use `python3 -m http.server 8000`. Opening the HTML directly from a file manager can block model downloads.
+
+### Playing
+Select a weapon and graphics setting. Use **Enter reserve** for solo. For multiplayer choose **Host room** or enter a four-character code and select **Join room** first. Then use **Enter reserve**. Press M for controls and quality settings. On Android use the menu icon. Low uses the lighter water surface. Medium and High enable local reflections beside rivers and marshes.
+
+### Included
+The forest uses a scanned fir branch on instanced tree geometry and a tiled pine-bark material. Near-field boulders and moss-covered rocks use reduced meshes. The fire ring, ferns and stumps use imported models. Terrain blends forest ground, dirt, rock, river sand and snow. The original world simulation, 117 procedural wildlife entries, vehicles and room logic remain in place.
+
+### Hosting notes
+Model and material files are local to this folder. Multiplayer still loads Trystero MQTT from esm.sh. The existing Metered relay credentials remain in js/network.js. Anyone who can read your public site can copy them. Check relay usage and rotate the credentials if needed. The ZIP contains the deployment files only.

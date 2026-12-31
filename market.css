@@ -1,0 +1,32 @@
+#shops button{padding:9px;font-size:12px}#shops span,#balance,#wallet,#goods td:nth-child(4){color:#ffc365}
+#outpost{color:#ecf2ea;background:linear-gradient(135deg,#19302d,#0c191c 68%);width:min(990px,96vw);height:min(760px,94dvh);border:1px solid #83978566;padding:clamp(10px,2.5vw,26px);border-radius:14px;overflow:hidden;font:14px Arial;box-shadow:0 20px 90px #0008}
+#outpost[open]{display:flex;flex-direction:column;gap:12px}
+#outpost::backdrop{background:#030e10b5;backdrop-filter:blur(6px)}
+#outpost header,#outpost nav{display:flex;gap:8px;align-items:center}
+#outpost h2{font-size:clamp(19px,3vw,32px);letter-spacing:-.04em;margin:4px 0 0}
+#outpost header div{margin-right:auto}#outpost button,#outpost input,#outpost select{padding:10px 14px;font-size:13px}
+#outpost input{margin-left:auto;width:min(28vw,240px)}#outpost select{width:130px}
+#outpost .selected{background:#ffc26e;color:#172421;border-color:transparent}
+#outpost footer,#info,#goods article div{color:#b4c5bf;font-size:12px;line-height:1.4}
+#goods{overflow:auto;overscroll-behavior:contain;flex:1;scrollbar-color:#799088 #132023}
+#goods,#goods *{touch-action:pan-y}
+#goods.market{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(230px,100%),1fr));gap:12px;align-content:start;padding-right:5px}
+#goods article{width:auto;margin:0;padding:15px;background:radial-gradient(ellipse at 55% 37%,color-mix(in srgb,var(--paint) 42%,transparent),transparent 65%),#172627;border:1px solid #ffffff21;border-top:2px solid var(--tone);border-radius:8px}
+#goods h3{font-size:20px;letter-spacing:-.03em;margin:0 0 4px}
+#goods small{color:var(--tone);font-size:11px}#goods small b{float:right;letter-spacing:0;text-transform:none;font:12px Arial}
+#goods svg{width:100%;height:88px;filter:drop-shadow(0 8px 6px #0007)}
+#goods button{width:100%;margin-top:12px;color:var(--tone);border-color:var(--tone)}
+#goods button:disabled{cursor:default;background:#0002;color:#f6c677;border-color:#ffffff20}
+#goods table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;text-align:right}
+#goods th,#goods td{padding:12px 9px;border-bottom:1px solid #ffffff16}
+#goods th{position:sticky;top:0;background:#25413e;color:#e0eae4}
+#goods tr:nth-child(even){background:#ffffff04}#goods :is(td,th):nth-child(-n+2){text-align:left}
+@media(max-width:600px){#outpost nav{display:grid;grid-template-columns:1fr 1fr}#outpost nav :is(select,input){width:100%}#outpost :is(button,input,select){padding:8px;font-size:12px}#goods th,#goods td{padding:10px 3px;font-size:11px}#outpost header small{letter-spacing:1px;font-size:9px}#outpost[open]{gap:8px}#wallet{padding:5px}}
+@media(max-height:500px){#outpost[open]{gap:5px}#outpost{padding:8px}#outpost header small,#outpost footer{display:none}#outpost :is(button,input,select){padding:6px}#goods svg{height:54px}#goods article{padding:9px}}
+#outpost #balance{font-size:clamp(13px,2vw,20px);white-space:nowrap}
+#goods small b{color:var(--tone)}
+#outpost #goods svg{pointer-events:none}
+#goods tr:hover{background:#fcfcfc0a}
+#account #rank{font-size:clamp(14px,1.4vw,19px)}
+#account #shops button{touch-action:manipulation}
+#menu article,#account,#account *:not(button){touch-action:pan-y}
