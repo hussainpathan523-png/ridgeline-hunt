@@ -34,6 +34,11 @@ const journal=(()=>{
   // The existing book map holds species records and a separate inventory.
   const bag=d.book.market??={balance:0,owned:[],active:-1};
   bag.balance+=v.coins||0;
+  const stage=d.book.firstHunt||0;
+  if(v.lesson>stage){
+   bag.balance+=lessons.payout[v.lesson]-lessons.payout[stage];
+   d.book.firstHunt=v.lesson
+  }
   if(v.select!==undefined){
    const item=catalog[v.select];
    if(item&&!bag.owned.includes(v.select)){
@@ -42,13 +47,26 @@ const journal=(()=>{
    }
    bag.active=item?v.select:-1
   }
-  d.name=v.name;d.kit=v.kit;return d
+  if(v.deaths>0)bag.partner=0;
+  if(v.order){
+   const item=support.items.find(s=>s.id===v.order);
+   if(item&&bag.balance>=item.price&&(!item.contract||!bag.partner)){
+    bag.balance-=item.price;bag[item.id]=(bag[item.id]||0)+1
+   }
+  }
+  if(v.used)for(const id of ['wrap','med'])bag[id]=Math.max(0,(bag[id]||0)-(v.used[id]||0));
+  if(v.legend){
+   const record=d.book.legends??={seen:[],target:-1};
+   if(v.legend.seen!==undefined&&!record.seen.includes(v.legend.seen))record.seen.push(v.legend.seen);
+   if(v.legend.target!==undefined)record.target=v.legend.target;
+  }else if(!v.order&&!v.used){d.name=v.name;d.kit=v.kit}
+  return d
  }
  function current(a=profile){return a.queue.reduce(apply,structuredClone(a.base))}
- let inventory={},pendingKit=null;
+ let inventory={},pendingKit=null,lesson=0,legendData;
  function display(reset=false){
   const d=current(),s=stats(d),guest=profile.id==='guest';
-  inventory=d.book.market||{balance:0,owned:[],active:-1};
+  legendData=d.book.legends||{seen:[],target:-1};lesson=d.book.firstHunt||0;inventory=d.book.market||{balance:0,owned:[],active:-1};
   $('purse').textContent=inventory.balance.toLocaleString('en-US');
   $('wallet').textContent='◉ '+$('purse').textContent;
   if(playing&&selfP()&&selfP().finish!==inventory.active)command('finish',inventory.active);
@@ -58,7 +76,7 @@ const journal=(()=>{
   $('rank').textContent=s.title+' · Lv '+s.level+' · '+s.xp+' XP';
   $('syncState').textContent=(guest?'Guest · device only':d.name+' · '+(profile.status||'Connecting…'))+(!available?' · Device storage unavailable':'')+(notice?' · '+notice:'');
   $('ledger').textContent='Journal · '+d.points+' pts · '+s.count+' trophies';
-  $('entries').textContent=['Hunter ID · '+(guest?profile.guestId:profile.id),'Deaths · '+d.deaths,'','CONTRACTS   /   '+s.done.length+' of '+jobs.length,
+  $('entries').textContent=['First hunt · '+lessons.payout[lesson]+' / 100 bonus coins','Hunter ID · '+(guest?profile.guestId:profile.id),'Deaths · '+d.deaths,'','CONTRACTS   /   '+s.done.length+' of '+jobs.length,
    ...jobs.map(j=>(s.done.includes(j)?'✓ ':'○ ')+j[0]+'   +'+j[1]+' XP'),
    'Bank 1 trophy, 3 species, an elk or a rare coat. Each extra carried tag adds 10% to the next harvest, up to 50%.',
    '','COLLECTION',...Object.entries(trophies(d)).map(([key,n])=>{let [i,g]=key.split('_');return (species[i]?.name||'Wildlife')+' · '+['Common','Gold','Melanistic','Albino'][g]+' × '+n})].join('\n')
@@ -98,23 +116,24 @@ const journal=(()=>{
   if(d.name!==username()||d.kit!==primary())change({...blank(),name:username(),kit:primary()})
  }
  function begin(){
-  pendingKit=null;prefs();const p=selfP();last={earned:p.earned||0,points:p.bank,deaths:p.deaths||0,book:{...p.book},kit:p.primary};
+  pendingKit=null;support.begin(selfP());lessons.begin();prefs();const p=selfP();last={earned:p.earned||0,points:p.bank,deaths:p.deaths||0,book:{...p.book},kit:p.primary};
  }
  function track(){
   const p=selfP();if(!p||!last)return;
+  support.settle(p,change,blank);
   if(pendingKit!==null&&safe(p)&&!mounted(p)){
    const chosen=pendingKit;pendingKit=null;command('equip',chosen)
   }
   const deaths=p.deaths||0;
-  if(last.earned===(p.earned||0)&&last.points===p.bank&&last.deaths===deaths&&last.kit===p.primary)return;
+  if((p.lesson||0)<=lesson&&last.earned===(p.earned||0)&&last.points===p.bank&&last.deaths===deaths&&last.kit===p.primary)return;
   const book={};
   for(const [k,n] of Object.entries(p.book||{})){
    let delta=n-(last.book[k]||0);if(delta>0&&/^\d{1,3}_[0-3]$/.test(k)&&species[k.split('_')[0]])book[k]=delta
   }
-  const before=stats(current());
-  change({coins:Math.max(0,(p.earned||0)-last.earned),points:Math.max(0,p.bank-last.points),deaths:Math.max(0,deaths-last.deaths),book,name:username(),kit:pendingKit??p.primary??primary()});
+  const before=stats(current()),prior=lesson;
+  change({lesson:p.lesson||0,coins:Math.max(0,(p.earned||0)-last.earned),points:Math.max(0,p.bank-last.points),deaths:Math.max(0,deaths-last.deaths),book,name:username(),kit:pendingKit??p.primary??primary()});
   last={earned:p.earned||0,points:p.bank,deaths,book:{...p.book},kit:p.primary};
-  const after=stats(current());
+  const after=stats(current());if(lesson>prior)lessons.reward(prior,lesson);
   if(after.done.length>before.done.length)note('Contract complete · +'+(after.xp-before.xp)+' XP · '+after.title+' Lv '+after.level,4)
  }
  function select(id){
@@ -160,5 +179,5 @@ const journal=(()=>{
    else pendingKit=kit
   }
  }
- return {begin,track,refresh:()=>display(true),choose,bag:()=>inventory,records:()=>trophies(current())}
+ return {begin,track,order:order=>change({...blank(),order}),legends:()=>legendData,logLegend:legend=>change({...blank(),legend}),stage:()=>lesson,refresh:()=>display(true),choose,bag:()=>inventory,records:()=>trophies(current())}
 })();

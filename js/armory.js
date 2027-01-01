@@ -58,6 +58,9 @@ const armory=(()=>{
     for(let j=0;j<4;j++)piece(parent,round,rubber,side*.052,.004,-.24-j*.058,.007,.006,.007,0,0,pi/2);
     if(long)for(let j=0;j<8;j++)piece(parent,box,blued,side*.046,-.053,-.453-j*.021,.008,.049,.012,.23);
    }
+   if(i===1||i===7){
+    piece(bolt,box,alloy,-.052,.005,-.066,.022,.032,.097);tube(bolt,copper,-.066,.006,-.035,.009,.038)
+   }
    if(i===0){
     link(bolt,alloy,[.025,.01,0],[.107,-.012,.021],.012);
     tube(bolt,blued,.112,-.015,.022,.024,.049);
@@ -65,8 +68,8 @@ const armory=(()=>{
    }
    if(i===2)for(let j=0;j<11;j++)tube(action,j%2?walnut:rubber,0,0,-.112+.022*j,.052,.017);
    if(i===5){
-    tube(mag,blued,0,.109,.065,.076,.132);
-    for(let j=0;j<6;j++)tube(mag,brass,.049*sin(j*pi/3),.109+.049*cos(j*pi/3),.133,.015,.005)
+    tube(mag,blued,0,0,0,.076,.132);
+    for(let j=0;j<6;j++)tube(mag,brass,.049*sin(j*pi/3),.049*cos(j*pi/3),.068,.015,.005)
    }else if(i!==2){
     piece(mag,box,blued,0,-.043,0,.073,.156,.108,-.095);
     for(let j=0;j<4;j++)piece(mag,box,alloy,-.038,-.041,-.032+.022*j,.005,.111,.006,-.095);
@@ -84,13 +87,7 @@ const armory=(()=>{
     for(let j=0;j<4;j++)piece(parent,round,j===2?paint:blued,0,.188+j*.009,-.36,.034,.006,.034);
     piece(parent,round,blued,-.06,.132,-.359,.036,.044,.036,0,0,pi/2)
    }
-  }else if(arch){
-   for(let j of [-1,1]){
-    piece(parent,ring,copper,i===4?.52*j:0,i===3?.52*j:0,-.63,.072,.072,.072,0,i===3?pi/2:0,0);
-    for(let k=0;k<5;k++)piece(parent,box,alloy,i===4?.52*j:0,i===3?.52*j:0,-.63,.008,.125,.008,i===3?k*.63:0,0,i===4?k*.63:0)
-   }
-   for(let j of [-1,1])piece(mag,box,paint,j*.01,.026,.185,.015,.004,.122,0,j*.09)
-  }else for(let j=0;j<12;j++)tube(parent,j%3?leather:brass,0,0,-.392-.019*j,.026,.016);
+  }else if(melee)for(let j=0;j<12;j++)tube(parent,j%3?leather:brass,0,0,-.392-.019*j,.026,.016);
   // Bake rigid glove details into hand space so each material is submitted once.
   for(const hand of [left,right]){
    for(const child of [...hand.children])if(child.isGroup){
@@ -101,7 +98,7 @@ const armory=(()=>{
    bundle(hand)
   }
   for(const moving of [parent,mag,action,bolt])bundle(moving);
-  current={parent,left,right,mag,action,bolt,origin:left.position.clone()};parts.set(i,current)
+  current={rig:arch?archery.rig(parent,i===4):null,parent,left,right,mag,action,bolt,origin:left.position.clone()};parts.set(i,current)
  }
  function shot(i){clockShot=0;side*=-1;return [.028,.014,.033,.004,.009,.037,.002,.007][i]}
  let low=0;
@@ -118,7 +115,13 @@ const armory=(()=>{
   const reach=i===0||i===1||i===7;
   mag.position.set(i===5?-.132*lift:0,-.109-(reach?.19:0)*pull,-.364+(i===2?.103:0)*pull);
   if(i===2)mag.visible=lift>.2;
-  if(i===5)mag.rotation.z=-p.shot*pi/3+cycle;
+  if(i===5){
+   mag.rotation.y=lift*-.52;mag.rotation.z=-(p.shot-1+ramp(0,.18,clockShot))*pi/3+lift*pull*pi*2;
+   mag.position.y=0;mag.position.z=-.299
+  }
+  if(i===1||i===7){bolt.position.z=-.28+.078*sin(pi*ramp(0,.165,clockShot));bolt.rotation.z=0}
+  if(i===2){mag.position.z=-.3-.1*pull;mag.position.y=-.23+.17*pull;mag.rotation.x=.55*(1-pull)}
+  if(i===7)mag.rotation.x=pull*.42;
   left.position.copy(origin);left.position.z+=pump;
   if(reach||i===2||i===5)left.position.lerp(V(i===5?-.154:-.057,mag.position.y-.029,mag.position.z+.012),ramp(.015,.21,t)*(1-ramp(.76,.98,t)));
   left.rotation.x=-pull*.31;left.rotation.z=lift*.33;
@@ -128,6 +131,28 @@ const armory=(()=>{
   low+=((p.sprint&&!ads?.056:0)-low)*(1-Math.exp(-12*dt));
   gun.position.set(.206-.205*steady+.01*sin(walkTime)*sway+.018*lift,-.218-.063*steady+.009*cos(2*walkTime)*sway+.003*sin(time*2)+.021*lift-low,-.19+pulse*.046-.048*lift-(i===6?kick*.43:0));
   gun.rotation.set(.038+pulse*.119+lift*.125-low*1.4,.032+lift*.14+side*pulse*.022,.015-lift*.49+side*pulse*.041);
+  if(current.rig){
+   const q=archery.pose(i,p,t,clockShot),a=current.rig.set(q.draw,q.visible,q.seat);
+   if(i===3){
+    left.position.set(-.046,-.065,-.665);
+    const recoil=1-ramp(.035,.32,clockShot);
+    right.position.set(.026+q.seat*.08,.008-q.seat*.21,mix(a.z,-.026,recoil));
+    gun.position.set(.22-.121*steady-.05*q.draw+.005*sin(walkTime)*sway,-.119+.039*steady-low+.006*cos(walkTime)*sway,-.31-.115*q.draw);
+    gun.rotation.set(.03+.055*recoil-low,.045,-.16+.14*q.draw-.23*q.seat)
+   }else{
+    gun.position.y+=.102;gun.rotation.x-=.025;
+    left.position.lerp(V(a.x-.035,a.y+.016,a.z),ramp(.02,.19,t)*(1-ramp(.58,.75,t)));
+    right.position.set(.019,-.089,-.221);
+    left.position.lerp(current.rig.bolt.position,ramp(.55,.68,t)*(1-ramp(.86,1,t)))
+   }
+  }
+  if(i===6){
+   const jab=ramp(.0,.085,clockShot)*(1-ramp(.095,.43,clockShot));
+   gun.position.z=-.115-.47*jab;gun.position.x-=.11*jab;gun.position.y+=.13*jab;
+   gun.rotation.x=.12-.09*jab;gun.rotation.y=.14-.11*jab;right.position.z=-.255+.11*jab;
+   left.position.z=-.54+.12*jab
+  }
+  if(i===0)right.position.x=.018+.085*cycle;
   flash.visible=clockShot<.074&&![3,4,6,7].includes(i);
   flash.scale.setScalar(.23+.25*kick);
  }

@@ -26,7 +26,7 @@ function toggleRig(p){
  if(v.hp<=0)return tell(p,'Repairing • '+Math.ceil(v.repair)+' s');
  let seat=v.seats.indexOf(null);if(seat<0)return tell(p,'All seats occupied');
  v.seats[seat]=p.id;v.idle=0;
- Object.assign(p,{ride:v.id,seat,yaw:0,pitch:-.1,channel:0,reload:0,walking:false,sprint:false,prone:false,crouch:false,steering:0,throttle:0,epoch:p.epoch+1});
+ Object.assign(p,{ride:v.id,seat,yaw:0,pitch:v.id===1?-.245:-.16,channel:0,reload:0,walking:false,sprint:false,prone:false,crouch:false,steering:0,throttle:0,epoch:p.epoch+1});
  placeRider(p,v);tell(p,rigs[v.id].name+(seat?' • Passenger':' • Driver'));
 }
 function ramRig(v,damage){

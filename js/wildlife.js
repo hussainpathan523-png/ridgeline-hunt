@@ -247,7 +247,7 @@ const wildlife=(()=>{
    a={...a,...v}
   }
   const fall=dead?clamp((a.roll||0)/1.54):0;
-  const t=(role==='guest'?a.day??day:day)+a.id*1.77,beat=r.phase,pace=r.pace*(1-fall),breath=sin(t*2.33)*(1-fall),
+  const t=(a.previewTime??(role==='guest'?a.day??day:day))+a.id*1.77,beat=r.phase,pace=r.pace*(1-fall),breath=sin(t*2.33)*(1-fall),
     nibble=r.feed*(.91+.068*sin(t*3)),strike=attack?max(0,sin(t*10)):0;
   m.position.set(a.x,(a.y??ground(a.x,a.z))+s.h*(fall*(b.W-b.B)+pace*(.016+.034*run)*sin(beat*2)),a.z);
   m.rotation.set(0,a.yaw,fall*1.54,'YXZ');

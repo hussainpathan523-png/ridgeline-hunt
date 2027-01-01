@@ -60,6 +60,12 @@ const outpost=window.lodge=(()=>{
   $('balance').textContent='◉ '+fmt(bag.balance)+' coins';
   const match=(name,t)=>(!filter.selectedIndex||filter.selectedIndex===t+1)&&name.toLowerCase().includes(search.value.trim().toLowerCase());
   goods.className=mode;
+  if(mode==='supplies'){
+   $('info').textContent='Field supplies · '+(bag.partner?'Partner hired':'One partner at a time');
+   goods.innerHTML=support.cards(bag,confirm);
+   $('shopHelp').textContent='Select twice to buy. Use H for a bandage or N for medicine. Touch players can tap the health shortcuts.';
+   return
+  }
   if(shop){
    $('info').textContent=bag.owned.length+' / '+catalog.length+' owned　·　'+(catalog[bag.active]?.name||'Standard loadout');
    const list=catalog.filter(v=>match(v.name+' '+weapons[v.kit][0],v.tier));
@@ -83,7 +89,9 @@ const outpost=window.lodge=(()=>{
  }
  function select(which){
   mode=which;confirm=-1;search.value='';filter.selectedIndex=0;
-  $('sectionName').textContent=mode==='market'?'Weapon market':'Field journal';
+  $('findItem').hidden=$('rarity').hidden=mode==='supplies';
+  $('supplyTab').classList.toggle('selected',mode==='supplies');
+  $('sectionName').textContent=mode==='supplies'?'Field supplies':mode==='market'?'Weapon market':'Field journal';
   $('atlas').classList.toggle('selected',mode==='journal');$('stock').classList.toggle('selected',mode==='market');
   update();goods.scrollTop=0
  }
@@ -96,12 +104,21 @@ const outpost=window.lodge=(()=>{
   if(playing){panel=previous;if(!panel)closePanel()}
  }
  goods.onclick=e=>{
+  const supply=e.target.closest('[data-supply]');
+  if(supply&&!supply.disabled){
+   const id=supply.dataset.supply;
+   if(confirm!==id){confirm=id;update();return}
+   confirm=-1;journal.order(id);return
+  }
+  const use=e.target.closest('[data-dose]');
+  if(use){support.use(use.dataset.dose);exit();return}
   const b=e.target.closest('[data-gun]');if(!b||b.disabled)return;
   const id=+b.dataset.gun,bag=journal.bag();
   if(!bag.owned.includes(id)&&confirm!==id){confirm=id;update();return}
   confirm=-1;journal.choose(bag.active===id?-1:id)
  };
  $('exitShop').onclick=exit;dialog.oncancel=e=>{e.preventDefault();exit()};
+ $('supplyTab').onclick=()=>select('supplies');
  $('stock').onclick=()=>select('market');$('atlas').onclick=()=>select('journal');
  search.oninput=filter.onchange=()=>{confirm=-1;update();goods.scrollTop=0};
  return {open,exit,update}

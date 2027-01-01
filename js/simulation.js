@@ -13,7 +13,7 @@ const radius=p=>hypot(p.x,p.z),safe=p=>radius(p)<=18,dist=(a,b)=>hypot(a.x-b.x,a
 let playing=false,me='host',role='solo',players={},animals=[],loot=[],shots=[],serial=0,roomCode='',tick=0,dtAI=0,toastUntil=0;
 const eyeHeight=p=>ground(p.x,p.z)<-1?1.66:p.prone?.49:p.crouch?1.04:1.66;
 function slots(p){return [...new Set([p.primary,1,2,5,3])].slice(0,4)}
-function player(id,name,kit){return {...motion(10),id,name,kit,ride:-1,seat:-1,steering:0,throttle:0,x:0,z:5,y:10,yaw:0,pitch:0,hp:100,bank:0,earned:0,tags:[],records:[],book:{},grace:60,online:true,channel:0,hurt:0,prone:false,crouch:false,sprint:false,walking:false,shot:0,anim:0,ammo:weapons.map(w=>w[1]),reload:0,cd:0,camp:true,epoch:0}}
+function player(id,name,kit){return {...motion(10),id,name,kit,ride:-1,seat:-1,steering:0,throttle:0,x:0,z:5,y:10,yaw:0,pitch:0,hp:100,lesson:0,bank:0,earned:0,tags:[],records:[],book:{},grace:60,online:true,channel:0,hurt:0,prone:false,crouch:false,sprint:false,walking:false,shot:0,anim:0,ammo:weapons.map(w=>w[1]),reload:0,cd:0,camp:true,epoch:0}}
 const selfP=()=>players[me];
 function note(msg,t=3){if(msg?.impact){combatHUD.hit(msg);return}$('notice').textContent=msg;toastUntil=time+t}
 function tell(p,msg){if(p.id===me)note(msg);else sendTo(p.id,{note:msg})}
@@ -67,15 +67,16 @@ function ai(dt){
  else if(sin(day*.43+a.id)>-.18){state='walk';speed=s.v*.145;dir+=sin(day*.8+a.id)*dt*.7}
  a.state=state;a.speed=speed;a.yaw+=wrapped(dir-a.yaw)*min(1,dt*5);
  }}
-function bank(p){if(!p.tags.length)return;let total=p.tags.reduce((a,b)=>a+b,0);p.bank+=total;
+function bank(p){if(!p.tags.length)return;let total=p.tags.reduce((a,b)=>a+b,0);p.bank+=total;if(p.lessonTag){p.lesson=3;p.lessonTag=false}
  for(const key of p.records){p.book[key]=(p.book[key]||0)+1}
  p.records=[];p.tags=[];tell(p,'Banked +'+total+' points')}
 function camp(p){dismount(p);Object.assign(p,{...motion(10),x:0,z:5,y:10,hp:100,grace:60,channel:0,camp:true,epoch:p.epoch+1});bank(p)}
 function hurt(p,d,killer,fall=false){
  if(safe(p)&&!fall)return;p.hurt=4;p.channel=0;p.hp-=d;
- if(p.hp<=0){p.deaths=(p.deaths||0)+1;if(p.tags.length)loot.push({x:p.x,z:p.z,tags:p.tags,records:p.records,time:day});p.tags=[];p.records=[];camp(p);announce(p.name+' fell to '+(killer?killer.name:fall?'a fall':'wildlife')+' • respawned at camp')}}
+ if(p.hp<=0){p.ally=null;p.deaths=(p.deaths||0)+1;if(p.tags.length)loot.push({x:p.x,z:p.z,tags:p.tags,records:p.records,time:day});p.tags=[];p.records=[];p.lessonTag=false;camp(p);announce(p.name+' fell to '+(killer?killer.name:fall?'a fall':'wildlife')+' • respawned at camp')}}
 function nearest(p){return [...loot,...animals.filter(a=>a.state==='down')].filter(a=>dist(a,p)<4.8).sort((a,b)=>dist(a,p)-dist(b,p))[0]}
 function act(p,cmd,arg){
+ if(cmd==='companion'||cmd==='dose')return support.action(p,cmd,arg);
  if(cmd==='finish'){if(Number.isInteger(arg)&&catalog[arg])p.finish=arg;else p.finish=-1;return}
  if(cmd==='ride')return toggleRig(p);
  if(mounted(p))return;
@@ -89,7 +90,7 @@ function act(p,cmd,arg){
  else{let s=species[a.s];const grade=a.grade||0,risk=1+Math.min(5,p.tags.length)*.1;
  let value=Math.round(s.pts*(a.live?1.5:1)*[1,1.5,3,5][grade]*risk);
  p.tags.push(value);p.records.push(a.s+'_'+grade);
- p.earned+=s.coins;
+ p.earned+=s.coins;if(a.claim===p.id){p.lesson=max(2,p.lesson);p.lessonTag=true}
  a.receipt="+"+s.coins+" coins · "+['Common','Gold','Melanistic','Albino'][grade]+' '+s.name+' · '+risk.toFixed(1)+'× · '+value+' pts';animals.splice(animals.indexOf(a),1);if(a.bolt)p.ammo[a.bolt]=min(weapons[a.bolt][1],p.ammo[a.bolt]+1)}
  loot=loot.filter(l=>l!==a);tell(p,a.arrow?'Arrow recovered':a.receipt||'Trophy collected • return to camp')}
  if(cmd==='equip'&&safe(p)&&Number.isInteger(arg)&&weapons[arg]){p.primary=arg;cmd='swap'}
@@ -102,9 +103,9 @@ function act(p,cmd,arg){
  let origin=V(p.x,p.y+eyeHeight(p),p.z);
  for(let j=0;j<w[8];j++){
  let yaw=p.yaw+(random()-.5)*w[7]*2,pitch=p.pitch+(random()-.5)*w[7]*2,v=V(-sin(yaw)*cos(pitch),sin(pitch),-cos(yaw)*cos(pitch)).multiplyScalar(w[3]);
- shots.push({finish:p.finish,o:origin.clone(),v,p,i,life:i===6?.076:3})}
+ shots.push({sequence:p.shot,finish:p.finish,o:origin.clone(),v,p,i,life:i===6?.076:3})}
  for(let a of animals)if(!species[a.s].defensive&&dist(a,p)<(i===3||i===6?6:i===4||i===7?24:107)){a.away=bearing(p,a);a.panic=4}
- let e={fx:[p.id,i,origin.toArray(),shots.at(-1).v.toArray()]};effects(...e.fx);broadcast(e)}
+ let e={fx:[p.id,i,origin.toArray(),shots.at(-1).v.toArray(),p.shot]};effects(...e.fx);broadcast(e)}
 // Combat bookkeeping is local to the authority and never added to player snapshots.
 const huntingRuns=new WeakMap();
 function scoreHunt(p){
@@ -150,15 +151,19 @@ function ballistics(dt){
  for(let a of animals){if(a.state==='down'||abs(a.x-o.x)>abs(d.x)+7||abs(a.z-o.z)>abs(d.z)+7)continue;
  const contact=animalContact(a,o,d,len);
  if(contact&&contact.at<best){best=contact.at;zone=contact.zone;target=a}}
- if(!p.grace&&!safe(p))for(let a of ps)if(a!==p&&!a.grace&&!safe(a))for(let j of [.36,.98,1.55])hit(a.x,a.y+j*(a.prone?.28:a.crouch?.67:1),a.z,.37,a);
+ if(!b.helper&&!p.grace&&!safe(p))for(let a of ps)if(a!==p&&!a.grace&&!safe(a))for(let j of [.36,.98,1.55])hit(a.x,a.y+j*(a.prone?.28:a.crouch?.67:1),a.z,.37,a);
  for(let j=0;j<=1;j+=.125){if(j>=best)break;let x=o.x+d.x*j,z=o.z+d.z*j;if(o.y+d.y*j<ground(x,z)){target=null;b.life=0;end.copy(o).addScaledVector(d,j);break}}
+ if((target||b.life<=0)&&[3,4,7].includes(i)){
+  stopArrow(p.id,b.sequence);broadcast({stopArrow:[p.id,b.sequence]})
+ }
  if(target){
-  const a=target,damage=weapons[i][2]*(a.tags?1:finishPower(b.finish,i))*(zone&&zone!=='BODY'?2.5:1);
+  const a=target,damage=(b.helper?48:weapons[i][2])*(a.tags?1:finishPower(b.finish,i))*(zone&&zone!=='BODY'?2.5:1);
   if(a.tags)hurt(a,damage,p);
   else{
+   if(!b.helper&&p.ally){p.ally.mark=a.id;p.ally.until=day+10}
    const fatal=(a.hp-=damage)<=0;
    if(fatal){
-    down(a,atan2(v.x,v.z),i===7);if(i===3||i===4)a.bolt=i;
+    down(a,atan2(v.x,v.z),i===7);if(lessons.deer(a)){a.claim=p.id;p.lesson=max(p.lesson,1)}if(i===3||i===4)a.bolt=i;
     tell(p,species[a.s].name+(i===7?' captured':' down')+' • collect tag')
    }else{tell(p,'Hit • '+species[a.s].name+' • '+a.hp+' HP');provoke(a,p)}
    const run=fatal&&i!==7?scoreHunt(p):0;
@@ -170,6 +175,7 @@ function ballistics(dt){
 function simulate(dt,elapsed=dt){
  day+=dt;updateFleet(dt);moveWildlife(dt);
  for(let p of active()){
+ if(p.ally)support.follow(p,dt);
  p.cd=max(0,p.cd-dt);p.hurt=max(0,p.hurt-dt);
  if(p.reload&&(p.reload=max(0,p.reload-elapsed))===0)p.ammo[p.kit]=weapons[p.kit][1];
  if(safe(p)){if(!p.camp)bank(p);p.camp=true;p.grace=60;p.hp=min(100,p.hp+dt*14)}

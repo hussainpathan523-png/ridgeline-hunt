@@ -40,15 +40,7 @@ const hunterArt=(()=>{
   return shape(parent,'kit'+i,(e,b,c)=>{
    let len=[.93,.78,.85,.58,.61,.37,1.28,.75][i];
    if(i===6){c(tan,0,0,-.24,.02,2,.02,pi/2);e(0x9ba9ae,0,0,-1.23,.046,.021,.16);return}
-   if(i===3||i===4){
-    for(let s of [-1,1]){
-     b(web,i===4?s*.2:0,i===3?s*.23:0,-.39,.033,.5,.047,i===3?s*.36:0,i===4?-s*.39:0,i===4?pi/2:0);
-     c(pitchBlack,i===4?s*.42:0,i===3?s*.46:0,-.31,.06,.025,.06,0,0,i===3?pi/2:0);
-     b(tan,i===4?s*.207:0,i===3?s*.23:0,-.125,.005,.56,.005,i===3?-s*.66:0,i===4?s*.66:0,i===4?pi/2:0)
-    }
-    c(0xb9aa87,0,0,-.34,.007,.91,.007,pi/2);
-    if(i===3)return
-   }
+   if(i===3||i===4)return;
    b(i===0||i===2?0x865331:strap,0,-.023,i===5?-.09:-.124,.079,.092,i===5?.24:.7);
    b(pitchBlack,0,-.074,.012,.062,.168,.068,-.26);
    b(0x424849,0,.026,-.086,.072,.064,.255);
@@ -168,9 +160,17 @@ const hunterArt=(()=>{
    g.rotation.set(0,g.rotation.y+wrapped(p.yaw-g.rotation.y)*k,0)
   }
   r.pitch=mix(r.pitch,p.pitch,k);
-  if(p.shot!==r.shot){r.shot=p.shot;r.kick=1}
+  r.since=(r.since??9)+dt;if(p.shot!==r.shot){r.since=0;r.shot=p.shot;r.kick=1}
   if(r.kit!==p.kit){
    if(r.model)weapon.remove(r.model);r.kit=p.kit;r.model=makeWeapon(weapon,p.kit);r.kick=0;
+   if(p.kit===3||p.kit===4){
+    r.rigs??={};
+    if(!r.rigs[p.kit]){
+     const local=new T.Group();local.position.z=.125;local.scale.setScalar(.78);
+     r.rigs[p.kit]={local,rig:archery.rig(local,p.kit===4)}
+    }
+    r.model.add(r.rigs[p.kit].local)
+   }
    flare.position.set(0,.018,-[1,.83,.92,.58,.61,.435,1.28,.81][p.kit])
   }
   const onFoot=!seat,walk=onFoot&&p.walking&&p.onGround;
@@ -190,6 +190,12 @@ const hunterArt=(()=>{
   weapon.visible=!seat;
   weapon.position.copy(body(.119,.474+breath,-.315+.22*low)).add(V(-low*.05,-lift*(.12-.09*low)+.155*low+(.16-.12*low)*aim,.12*lift+r.kick*.08));
   weapon.rotation.set(aim+r.kick*.147-lift*.57-run*.45,-.48*run-.19*lift,-lift*.74-.06*run);
+  if(p.kit===3||p.kit===4){
+   const q=archery.pose(p.kit,p,reload,r.since);r.pull=mix(r.pull||0,q.draw,clamp(dt*20));
+   r.anchor=r.rigs[p.kit].rig.set(r.pull,q.visible,q.seat).z*.78+.125;
+   weapon.rotation.x-=r.kick*.12;weapon.position.z-=.05*r.pull
+  }
+  if(p.kit===6)weapon.position.add(V(0,0,-.35*sin(pi*ramp(0,.38,r.since))).applyQuaternion(weapon.quaternion));
   const remove=ramp(.22,.46,reload)*(1-ramp(.53,.77,reload));
   r.clip.visible=[0,1,7].includes(p.kit);
   r.clip.position.set(-.065*remove,-.103-.167*remove,-.133+.092*remove);
@@ -209,14 +215,17 @@ const hunterArt=(()=>{
    let grip;
    if(seat){
     let steer=fleet[p.ride].steer;
-    grip=driver(p)?V(s*(bike?.28:.163),1.19-(bike?0:s*steer*.1),bike?-.58+s*steer*.072:-.436):V(s*.157,.955,-.317)
+    grip=driver(p)?cockpit.grip(p.ride,s):V(s*.157,.955,-.317)
    }else{
     const reach=[.38,.359,.421,.394,.335,.099,.39,.355][p.kit];
     grip=V(s<0?-.016:.018,s<0?-.044:-.071,s<0?-reach:0);
     if(s<0){
      const dest=r.clip.visible?r.clip.position.clone().add(V(-.032,-.009,0)):V(-.026,-.124,-.093);
      grip.lerp(dest,ramp(.015,.24,reload)*(1-ramp(.74,.98,reload)))
-    }else if(p.kit===3)grip.z=.094-.27*lift;
+    }else if(p.kit===3)grip.set(.014,.022,r.anchor);
+    if(p.kit===2&&s<0)grip.z+=.115*sin(pi*ramp(.105,.51,r.since));
+    if(p.kit===0&&s>0)grip.y+=.105*sin(pi*ramp(.105,.88,r.since));
+    if(p.kit===4&&s<0)grip.z=mix(grip.z,r.anchor,lift);
     grip.applyQuaternion(weapon.quaternion).add(weapon.position)
    }
    const elbow=bend(shoulder,grip,V(s*.6,-1,.62),.348);
@@ -235,7 +244,7 @@ const hunterArt=(()=>{
 })();
 function others(dt=.016){
  const seen=new Set();cam.updateMatrixWorld();
- if(playing)for(const p of active())if(p.id!==me){
+ if(playing)for(const p of active().flatMap(h=>h.ally&&!mounted(h)?[h,h.ally]:[h]))if(p.id!==me){
   seen.add(p.id);
   let g=people.get(p.id);
   if(!g){g=hunterArt.create(p);people.set(p.id,g)}

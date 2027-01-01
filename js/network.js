@@ -24,7 +24,7 @@ const iceServers = [
   },
 ];
 const username=()=>$('name').value.trim().slice(0,16)||'Hunter',primary=()=>+$('kit').value;
-function pose(p){let {x,y,z,yaw,pitch,sprint,walking,prone,crouch,epoch,steering,throttle,vy,onGround,highestAirY,rise,carryX,carryZ,slideX,slideZ}=p;return {x,y,z,yaw,pitch,sprint,walking,prone,crouch,epoch,steering,throttle,vy,onGround,highestAirY,rise,carryX,carryZ,slideX,slideZ}}
+function pose(p){let {x,y,z,yaw,pitch,sprint,walking,prone,crouch,epoch,steering,throttle,vy,onGround,highestAirY,rise,carryX,carryZ,slideX,slideZ}=p;return {draw:p.draw||0,x,y,z,yaw,pitch,sprint,walking,prone,crouch,epoch,steering,throttle,vy,onGround,highestAirY,rise,carryX,carryZ,slideX,slideZ}}
 // The room and its transports outlive the lobby. Only Leave or closing the page tears them down.
 const appId='ridgeline-hunting-reserve-v1';
 let isHost=false,session=null,netTime=0,inputSeq=0,stateSeq=0,latestState=-1;
@@ -40,10 +40,11 @@ function hostWorld(){
 }
 function enter(){
  if(playing||!selfP())return;
- journal.begin();resetCursor();playing=true;command("finish",journal.bag().active);$('menu').hidden=true;$('hud').hidden=$('shade').hidden=false;$('pad').hidden=!touch;
+ journal.begin();resetCursor();playing=true;support.checkHire(selfP());command("finish",journal.bag().active);$('menu').hidden=true;$('hud').hidden=$('shade').hidden=false;$('pad').hidden=!touch;
  note(roomCode?(isHost?'Room Live: '+roomCode:'Connected to Room '+roomCode+'!'):'North gate • approach a vehicle to board',5);lock()
 }
 function lobbyControls(inRoom){
+ $('replayIntro').hidden=inRoom;
  $('host').hidden=$('join').hidden=$('code').hidden=inRoom;
  $('leave').hidden=!inRoom;$('sessionCode').hidden=!inRoom;
  $('sessionCode').textContent=inRoom?'ROOM  '+roomCode:'';
@@ -112,7 +113,7 @@ function forget(s,id,force=false){
  s.paths.delete(id);
  if(isHost){
   s.links.delete(id);let p=players[id];
-  if(p?.online){dismount(p);p.online=false;if(p.tags.length)loot.push({x:p.x,z:p.z,tags:p.tags,records:p.records,time:day});p.tags=[];p.records=[];announce(p.name+' disconnected')}
+  if(p?.online){dismount(p);p.online=false;if(p.tags.length)loot.push({x:p.x,z:p.z,tags:p.tags,records:p.records,time:day});p.tags=[];p.records=[];p.lessonTag=false;announce(p.name+' disconnected')}
  }else if(s.host===id){
   s.host=null;
   if(force){leaveRoom('Host closed the room.');return}
@@ -155,6 +156,7 @@ function acceptHunter(s,id,data){
  p.online=true;s.links.set(id,{p,lastPose:-1,busy:false});snapshot(id);announce(p.name+' joined')
 }
 function leaveRoom(message='Left room.'){
+ if($('legends').open)huntBoard.close(false);
  let s=session;if(!s&&!playing)return;if($("outpost").open)outpost.exit();if(playing){journal.track();journal.refresh()}
  if(s)for(let id of s.paths.keys())emitTo(id,'bye',true);
  session=null;window.room=null;isHost=false;
@@ -210,11 +212,11 @@ function applyInput(link,m){
  }else{
  p.netPeak=max(p.netPeak??p.y,p.y,y);
  if(m.pose.onGround&&m.cmd!=='land')p.netPeak=y;
- Object.assign(p,{x,y:clamp(y,ground(x,z),800),vy:clamp(+m.pose.vy||0,-220,60),onGround:!!m.pose.onGround,z,yaw,pitch:clamp(pitch,-1.52,1.52),sprint:!!sprint,walking:!!walking,prone:!!prone,crouch:!!crouch})}
+ Object.assign(p,{draw:clamp(+m.pose.draw||0),x,y:clamp(y,ground(x,z),800),vy:clamp(+m.pose.vy||0,-220,60),onGround:!!m.pose.onGround,z,yaw,pitch:clamp(pitch,-1.52,1.52),sprint:!!sprint,walking:!!walking,prone:!!prone,crouch:!!crouch})}
  if(m.cmd)act(p,m.cmd,m.arg)}
 function receive(m){
 
- if(m.wave)wave(...m.wave);if(m.call)roar(...m.call);if(m.note)note(m.note);if(m.fx)effects(...m.fx);
+ if(m.stopArrow)stopArrow(...m.stopArrow);if(m.wave)wave(...m.wave);if(m.call)roar(...m.call);if(m.note)note(m.note);if(m.fx)effects(...m.fx);
  if(!m.players)return;
  if(Number.isSafeInteger(m.seq)){if(m.seq<=latestState)return;latestState=m.seq}
  let old=selfP(),p=m.players[me];if(!p)return;

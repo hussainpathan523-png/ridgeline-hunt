@@ -333,10 +333,6 @@ function burn(){
  embers.count=0;for(let i=0;i<56;i++){
  let t=(time*(.35+.14*sin(i))+i*.618)%1,r=.018*(1-t);put(embers,-3+.39*cos(i)+.54*t+.12*sin(i+time*4),10.47+t*(1.6+sin(i)*.87),1+.36*sin(i)+.1*cos(i+time*5),r,r*2,r)}
  flush(embers);fireLight.intensity=14+sin(time*16)*2+2*cos(time*6)}
-piece(scene,box,wood,4,11.15,0,.33,2.32,.29);piece(scene,box,wood,4,12.3,0,3,1.25,.24);
-let sign=document.createElement('canvas');sign.width=512;sign.height=192;let ctx=sign.getContext('2d');ctx.fillStyle='#23332c';ctx.fillRect(0,0,512,192);ctx.textAlign='center';ctx.fillStyle='#ffd48a';ctx.font='bold 52px Arial';ctx.fillText('TROPHIES',256,85);ctx.font='32px monospace';ctx.fillText('BANK  /  SCORES',256,142);
-mesh(new T.PlaneGeometry(2.84,1.12),new T.MeshBasicMaterial({map:new T.CanvasTexture(sign)}),scene,4,12.3,.203);
-
 // Soft light shafts beneath nearby crowns, integrating density across a tapered beam
 const beamMat=new T.ShaderMaterial({transparent:true,blending:T.AdditiveBlending,depthWrite:false,side:T.DoubleSide,uniforms:{amount:{value:.1}},vertexShader:`
 varying vec2 beamUV;

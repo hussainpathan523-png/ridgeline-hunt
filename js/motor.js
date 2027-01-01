@@ -45,7 +45,7 @@ function vehicleModel(c,i){
    bar([s*.16,.46,0],[s*.33,.46,0],.038,rubber)}
   bar([.23,.41,-.24],[.24,.69,.9],.064,steel);panel(body,0,.81,-.91,.25,.052,.72,.09);
   panel(body,0,1.11,-.69,.32,.32,.13);panel(headlamp,0,1.13,-.77,.23,.14,.046);
-  panel(redLamp,0,.89,.88,.21,.062,.04);wheel.position.set(0,1.27,-.51);
+  panel(redLamp,0,.89,.88,.21,.062,.04);wheel.position.set(0,1.365,-.653);bar([0,1.22,-.53],[0,1.365,-.653],.052,steel);
   for(let s of [-1,1]){
    strut(wheel,steel,[0,0,0],[s*.39,.095,.13],.023);
    strut(wheel,rubber,[s*.29,.073,.09],[s*.485,.11,.16],.039);
@@ -91,7 +91,7 @@ function vehicleModel(c,i){
    let x=sx+s*.104;
    piece(g,cyl,rubber,x,dash+.052,-.619,.089,.038,.089,pi/2);
    hoop(g,steel,x,dash+.052,-.597,.084,.005);
-   bar([x,dash+.052,-.592],[x+s*.046,dash+.1,-.592],.006,redLamp)}
+   }
   for(let j=0;j<4;j++)panel(j%2?headlamp:redLamp,.055*j,dash-.01,-.626,.025,.026,.022);
   if(jeep){
    let lamp=new T.SpotLight(0xffeac0,0,54,.48,.58,1.4);lamp.position.set(0,1.29,-2.15);lamp.target.position.set(0,-.15,-19);g.add(lamp,lamp.target);lights.push(lamp)}
@@ -109,14 +109,14 @@ function renderFleet(dt){
   let k=role==='guest'&&model.ready&&dist(g.position,v)<10?1-Math.exp(-dt*18):1;
   let forward=role==='guest'?min(.09,max(0,time-lastRigPacket))*v.v:0;
   g.position.lerp(V(v.x-sin(v.yaw)*forward,v.y+v.spring,v.z-cos(v.yaw)*forward),k);
-  g.rotation.set(mix(g.rotation.x,v.pitch,k),g.rotation.y+wrapped(v.yaw-g.rotation.y)*k,mix(g.rotation.z,v.roll,k),'YXZ');
+  g.rotation.set(mix(g.rotation.x-(model.dive||0),v.pitch,k),g.rotation.y+wrapped(v.yaw-g.rotation.y)*k,mix(g.rotation.z,v.roll,k),'YXZ');
   model.ready=true;body.color.set(v.hp?[0x778151,0xe04723,0xe49a24][v.id]:0x292929);
-  if(v.id===1)wheel.rotation.y=-v.steer*.58;else wheel.rotation.z=-v.steer*1.9;
+  cockpit.animate(model,v,p,dt);
   for(let lamp of model.lights)lamp.intensity=v.seats[0]?145:0;
   for(let {pivot,tire,side,end} of wheels){
    let a=rigPoint(v,side*c.track,end*c.base);
    pivot.position.y=c.r+clamp(ground(a.x,a.z)-v.y-v.spring+sin(v.pitch)*end*c.base-sin(v.roll)*side*c.track,-.22,.22);
-   if(end<0)pivot.rotation.y=-v.steer*.48;
+   if(end<0)pivot.rotation.y=-model.turn*.48;
    tire.rotation.x+=wrapped(v.spin-forward/c.r-tire.rotation.x)*k}
  }
 }

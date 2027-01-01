@@ -15,18 +15,18 @@ function buildGun(i){
  let bow=i===3,cross=i===4,pistol=i===5,spear=i===6,L=pistol?.48:1.03;
  function tube(m,x,y,z,r,l){return piece(gun,cyl,m,x,y,z,r,l,r,pi/2)}
  function block(m,x,y,z,w,h,d){return piece(gun,box,m,x,y,z,w,h,d)}
- if(spear){tube(walnut,0,0,-.68,.023,1.94);piece(gun,cone,metal,0,0,-1.73,.065,.37,.033,-pi/2)}
- else if(bow||cross){
- tube(brass,0,.025,-.6,.007,1.05);piece(gun,cone,metal,0,.025,-1.15,.026,.12,.026,-pi/2);
- if(cross)block(walnut,0,-.035,-.49,.074,.081,.86);
- for(let j of [-1,1]){let limb=block(rubber,0,0,-.8,.037,.58,.044);limb.position.set(cross?j*.259:0,bow?j*.259:0,-.74);limb.rotation.set(bow?j*.4:0,cross?-j*.4:0,cross?pi/2:0);
- piece(gun,cyl,metal,cross?j*.52:0,bow?j*.52:0,-.63,.07,.037,.07,0,0,bow?pi/2:0);
- let string=tube(rubber,cross?j*.26:0,bow?j*.26:0,-.38,.004,.72);string.rotation.set(bow?pi/4*j:pi/2,cross?-j*.8:0,0)}}
+ if(spear){
+  tube(walnut,0,0,-.68,.023,1.94);
+  for(let j=0;j<6;j++)tube(j%2?brass:rubber,0,0,-1.48-.022*j,.029,.021);
+  piece(gun,new T.OctahedronGeometry(1),metal,0,0,-1.73,.071,.02,.195);
+  tube(brass,0,0,-1.697,.009,.245)
+ }
+ else if(bow||cross){/* Articulated rig is installed by armory.attach. */}
  else{
  block(i===1||i===7?rubber:walnut,0,-.052,-.33,.094,.108,.61);block(metal,0,.007,-.32,.086,.087,.34);
  tube(metal,0,.022,-L*.69,.029,L*.77);tube(rubber,0,.022,-L*1.06,.033,.052);
- if(i===2){tube(metal,0,-.048,-.7,.029,.49);tube(walnut,0,-.05,-.62,.048,.25)}
- if(i===5)tube(metal,0,-.011,-.29,.075,.136);
+ if(i===2)tube(metal,0,-.048,-.7,.029,.49);
+ 
  if(i===7)tube(glass,.054,.048,-.49,.022,.29);
  for(let j=0;j<13;j++)block(rubber,0,.058,-.24-j*.017,.084,.018,.009);
  if([0,1,7].includes(i)){for(let z of [-.27,-.46]){block(metal,0,.094,z,.047,.08,.035);tube(rubber,0,.132,z,.056,.034)}
@@ -43,11 +43,17 @@ function sound(i,dist){
  if(!audioCtx)return;let a=audioCtx,n=a.sampleRate*.32|0,b=a.createBuffer(1,n,a.sampleRate),data=b.getChannelData(0),quiet=[3,4,6,7].includes(i);
  for(let j=0;j<n;j++)data[j]=(random()-.5)*Math.exp(-j/n*(quiet?28:9));
  let src=a.createBufferSource(),g=a.createGain(),filter=a.createBiquadFilter();filter.frequency.value=quiet?1800:860;g.gain.value=(quiet?.29:1.3)/(1+dist*.055);src.buffer=b;src.connect(filter).connect(g).connect(a.destination);src.start()}
-function effects(id,i,o,v){
+function stopArrow(id,sequence){for(const e of fx)if(e.arrow&&e.owner===id&&e.sequence===sequence)e.life=0}
+function effects(id,i,o,v,sequence){
  let p=selfP();if(!p)return;let from=V(...o),velocity=V(...v);sound(i,dist(p,from));
  if(id===me){kick=1;p.pitch=clamp(p.pitch+armory.shot(i),-1.5,1.5);
- if(![3,4,6].includes(i))fx.push({obj:piece(scene,cyl,brass,p.x+.12*cos(p.yaw),from.y-.12,p.z-.12*sin(p.yaw),.009,.039,.009),v:V(2*cos(p.yaw),1.7,-2*sin(p.yaw)),life:.75,shell:true})}
- if(i!==6){let obj=piece(scene,cyl,tracerMat,...o,.007,i===3?.55:1.8,.007);obj.quaternion.setFromUnitVectors(up,velocity.clone().normalize());fx.push({obj,v:velocity,life:.46})}}
+ if([0,1,2].includes(i))fx.push({obj:piece(scene,cyl,brass,p.x+.12*cos(p.yaw),from.y-.12,p.z-.12*sin(p.yaw),.009,.039,.009),v:V(2*cos(p.yaw),1.7,-2*sin(p.yaw)),life:.75,shell:true})}
+ if(i!==6){
+  const arrow=[3,4,7].includes(i),obj=arrow?archery.missile(i):piece(scene,cyl,tracerMat,...o,.007,1.8,.007);
+  if(arrow){scene.add(obj);obj.position.copy(from).addScaledVector(velocity.clone().normalize(),.16)}
+  obj.quaternion.setFromUnitVectors(arrow?V(0,0,-1):up,velocity.clone().normalize());
+  fx.push({obj,v:velocity,life:arrow?3:.46,arrow,owner:id,sequence})
+ }}
 function drawGun(p,dt){
  if(equipped!==p.kit||finishShown!==activeFinish(p.kit)){buildGun(p.kit);kick=0;aiming=0;localLoad.active=false}
  const reload=loadProgress(localLoad,p,visualDelta);
@@ -64,11 +70,11 @@ function look(x,y){if(!playing||panel)return;let p=selfP(),k=sensitivity*.0024*(
 function jump(){let p=selfP();p.prone=false;if(p.onGround&&stamina>6&&getTerrainNormal(p.x,p.z).y>=gradeLimit){p.vy=7.7;p.onGround=false;p.highestAirY=p.y;stamina-=6}}
 function toggleAim(){ads=!ads;$('aim').classList.toggle('active',ads)}
 function chooseSlot(n){
- let p=selfP(),i=slots(p)[n];if(i===p.kit)return;ads=false;holding=false;command('swap',i)}
+ let p=selfP(),i=slots(p)[n];if(i===p.kit)return;ads=false;holding=false;archery.cancel();command('swap',i)}
 function swap(){let p=selfP();chooseSlot((slots(p).indexOf(p.kit)+1)%4)}
 function stance(key){let p=selfP(),v=!p[key];p.crouch=p.prone=false;p[key]=v}
 function use(){if(!safe(selfP()))command('take')}
-function clearInput(){gasTouch=brakeTouch=0;keys={};ads=false;holding=false;joyX=joyZ=rx=ry=0;fingers={};for(let id of ['move','look'])$(id).removeAttribute('style'),$(id).firstChild.style.transform=''}
+function clearInput(){archery.cancel();gasTouch=brakeTouch=0;keys={};ads=false;holding=false;joyX=joyZ=rx=ry=0;fingers={};for(let id of ['move','look'])$(id).removeAttribute('style'),$(id).firstChild.style.transform=''}
 function closePanel(){panel='';$('panel').hidden=true;$('pad').hidden=!touch;lock()}
 function scores(){let p=selfP();$('list').innerHTML=Object.values(players).sort((a,b)=>b.bank-a.bank).map(a=>'<p><b style="float:right">'+a.bank+' pts</b>'+a.name.replace(/[<>&]/g,'')+(a.id===me?' • YOU':'')+(a.online?'':' • offline')+'</p>').join('')+'<p>Carried value &nbsp; '+p.tags.reduce((a,b)=>a+b,0)+' pts</p>'}
 function show(which){
@@ -76,7 +82,7 @@ function show(which){
  panel=which;document.exitPointerLock?.();clearInput();$('pad').hidden=true;
  let p=selfP(),el=$('panel');el.hidden=false;
  el.innerHTML='<h3>'+ (which==='scores'?'Live standings':'Field guide')+' &nbsp; / &nbsp; '+(roomCode?'Room '+roomCode:'Solo')+'</h3>'+
- (which==='scores'?'<div id="list"></div>':'<p>WASD move · Shift sprint · C crouch · Z prone · Space jump<br>Left fire · Right aim · Wheel 4× / 8× · R reload<br>Esc frees the cursor · Click the game to resume<br>E enter / exit vehicle · WASD drive<br>1–4 weapons · F harvest · T return · Tab scores<br>J field journal · B weapon market</p><p>Stay still for 3 seconds to return. Damage interrupts travel. Tags bank on arrival. Live capture earns 50% extra. Pine forest · deer and wolves. Western grasslands · lions, bison and elephants. Marsh · hippos and crocodiles. Northern alpine · ibex and sheep. Snow belt above 145 m · polar bears. Beyond 1,140 m look for ancient and legendary tracks.</p><label for="density">Graphics · vegetation and reflections</label><select id="density">'+qualityOptions+'</select><label>Look sensitivity</label><input id="sens" type="range" min=".25" max="3" step=".05" value="'+sensitivity+'">'+(touch?'<button id="gyro">Gyroscope '+(gyro?'on':'off')+'</button>':''))+
+ (which==='scores'?'<div id="list"></div>':'<p>WASD move · Shift sprint · C crouch · Z prone · Space jump<br>Left fire · Right aim<br>Bow: hold fire to draw, release to shoot · Wheel 4× / 8× · R reload<br>Esc frees the cursor · Click the game to resume<br>E enter / exit vehicle · WASD drive<br>1–4 weapons · F harvest · T return · Tab scores<br>J field journal · B market · H bandage · N medicine<br>L legendary board · Approach the posters beside the campfire to choose a territory</p><p>Stay still for 3 seconds to return. Damage interrupts travel. Tags bank on arrival. Live capture earns 50% extra. Pine forest · deer and wolves. Western grasslands · lions, bison and elephants. Marsh · hippos and crocodiles. Northern alpine · ibex and sheep. Snow belt above 145 m · polar bears. Beyond 1,140 m look for ancient and legendary tracks.</p><label for="density">Graphics · vegetation and reflections</label><select id="density">'+qualityOptions+'</select><label>Look sensitivity</label><input id="sens" type="range" min=".25" max="3" step=".05" value="'+sensitivity+'">'+(touch?'<button id="gyro">Gyroscope '+(gyro?'on':'off')+'</button>':''))+
  (safe(p)&&!mounted(p)?'<label>Camp armory</label><select id="armory">'+$('kit').innerHTML+'</select>':'')+ '<div class="row"><button onclick="window.lodge.open(&quot;journal&quot;)">J · Journal</button><button onclick="window.lodge.open(&quot;market&quot;)">B · Market</button></div><button class="gold" id="back">Resume hunt</button><button id="disconnect" style="color:#ffbc9d">Exit to main menu</button>';
  $('disconnect').onclick=()=>{
   const exit=$('disconnect');
@@ -93,6 +99,12 @@ for(let n=0;n<4;n++)actions['slot'+n]=()=>chooseSlot(n);
 for(let id in actions)if($(id))$(id).onclick=actions[id];
 onkeydown=e=>{
  if(e.repeat)return;
+ if($('legends').open){
+  if(['Escape','KeyL','KeyM'].includes(e.code)){e.preventDefault();huntBoard.close()}
+  else if(['ArrowRight','ArrowLeft'].includes(e.code)){e.preventDefault();huntBoard.step(e.code==='ArrowRight'?1:-1)}
+  return
+ }
+ if(playing&&!panel&&e.code==='KeyL'){huntBoard.open();return}
  if($('outpost').open){
   if(e.key==='Escape'||(!e.target.matches('input,select')&&['KeyJ','KeyB','KeyM'].includes(e.code))){e.preventDefault();outpost.exit()}
   return
@@ -106,6 +118,7 @@ onkeydown=e=>{
   return
  }
  if(panel){if(['Tab','KeyM'].includes(e.code))closePanel();return}
+ if(e.code==='KeyH'||e.code==='KeyN'){support.use(e.code==='KeyH'?'wrap':'med');return}
  if(e.code==='KeyE'){actions.ride();return}
  if(mounted(selfP())&&!['KeyM','Tab'].includes(e.code)){keys[e.code]=true;return}
  if(/^Digit[1-4]$/.test(e.code))return chooseSlot(+e.code.at(-1)-1);
@@ -144,7 +157,7 @@ surface.onmousedown=e=>{
  if(mouseReleased){resetCursor();lock();return}
  previousMouse={x:e.clientX,y:e.clientY};
  if(mounted(selfP())){lock();return}
- if(e.button===0){holding=true;command('fire')}
+ if(e.button===0){archery.press()}
  if(e.button===2)ads=true;
  if(!document.pointerLockElement)lock()
 };
@@ -159,14 +172,14 @@ function finger(e){
  if(!mode)continue;f=fingers[id]={x,y,mode};
  if(mode==='move'||mode==='look'){let st=$(mode);st.style.left=x+'px';st.style.top=y+'px'}
  if(mode==='gas')gasTouch=1;if(mode==='brake')brakeTouch=1;
- if(mode==='fire'){holding=true;command('fire')}}
+ if(mode==='fire'){archery.press()}}
  if(!f)continue;e.preventDefault();
  let dx=x-f.x,dy=y-f.y,m=f.mode;
  if(e.type==='touchmove'){
  if(m==='move'||m==='look'){let k=max(34,hypot(dx,dy)),a=dx/k,b=dy/k;$(m).firstChild.style.transform='translate('+a*30+'px,'+b*30+'px)';
  if(m==='move'){joyX=a;joyZ=b}else{rx=a;ry=b}}
  else if(m==='swipe'||m==='fire'){look(dx,dy);f.x=x;f.y=y}}
- if(['touchcancel','touchend'].includes(e.type)){if(m==='move')joyX=joyZ=0;if(m==='look')rx=ry=0;if(m==='fire')holding=false;if(m==='gas')gasTouch=0;if(m==='brake')brakeTouch=0;
+ if(['touchcancel','touchend'].includes(e.type)){if(m==='move')joyX=joyZ=0;if(m==='look')rx=ry=0;if(m==='fire'){holding=false;if(e.type==='touchcancel')archery.cancel()};if(m==='gas')gasTouch=0;if(m==='brake')brakeTouch=0;
  if(m==='move'||m==='look'){$(m).removeAttribute('style');$(m).firstChild.style.transform=''}delete fingers[id]}
  }}
 for(let evt of ['touchstart','touchmove','touchend','touchcancel'])document.addEventListener(evt,finger,{passive:false});
@@ -185,7 +198,7 @@ function movePlayer(dt){
  else walkTime+=wrapped(-walkTime)*min(1,dt*10);
  cam.position.set(p.x,p.y+eyeHeight(p)+.022*sin(walkTime*2),p.z);cam.rotation.set(p.pitch,p.yaw,0,'YXZ');
  cam.fov=mix(cam.fov,360/pi*Math.atan(Math.tan(64*pi/360)/(ads&&!p.reload?(p.kit?weapons[p.kit][6]:zoom):1)),min(1,dt*14));cam.updateProjectionMatrix();
- if(holding&&!p.reload&&!p.cd)command('fire')}
+ if(holding&&p.kit!==3&&!p.reload&&!p.cd)command('fire')}
 let nextUI=0;
 function hud(p){
  if(time<nextUI)return;nextUI=time+.092;
@@ -205,12 +218,14 @@ function hud(p){
  $('ret').className=ads&&p.kit===0&&!p.reload?'scope':''; $('opticPower').textContent=zoom+'×';
  $('prompt').textContent=p.channel?'Returning • '+p.channel.toFixed(1)+' s':safe(p)?(touch?'Scores • change weapon':'M • menu   /   J • journal   /   B • market'):nearby?(touch?'Take':'F')+(nearby.arrow?' • recover arrow':' • harvest'):'';
  if(time>toastUntil)$('notice').textContent='';$('notice').style.background=$('notice').textContent?'#122021bc':'transparent';
- fieldHUD.report(p);bossUI(p);driveHud(p);if(panel==='scores')scores()}
+ support.hud(p);lessons.hud(p);huntBoard.hud(p);fieldHUD.report(p);bossUI(p);driveHud(p);if(panel==='scores')scores()}
 function draw(dt){
  let p=selfP();if(!playing){localLoad.active=false;cam.position.set(0,11.08,-17);cam.rotation.set(.055,0,0,'YXZ')}
+ if(!playing&&briefing.active())briefing.camera();
  populate(cam.position.x,cam.position.z);cullMeadow(cam.position.x,cam.position.z);atmosphere();riverLight();lightShafts();breeze.value=time;water.material.normalMap.offset.set(time*.026,time*.012);burn();
- wildlife.begin();for(let o of animalParts)o.count=0;halos.forEach(o=>o.visible=false);
- if(playing){for(let a of animals){let d=dist(a,p);if(d<185)animal(a,d)}for(let a of loot)put(tips,a.x,ground(a.x,a.z)+.75,a.z,.15,.82,.15,ivory,pi)}
+ if(!playing)archery.drops([]);wildlife.begin();for(let o of animalParts)o.count=0;halos.forEach(o=>o.visible=false);
+ if(playing){for(let a of animals){let d=dist(a,p);if(d<185)animal(a,d)}archery.drops(loot);for(let a of loot)if(!a.arrow)put(tips,a.x,ground(a.x,a.z)+.75,a.z,.15,.82,.15,ivory,pi)}
+ else if(briefing.active())briefing.showAnimal();
  else animal({x:1.83,z:-21.4,s:0,yaw:-1.05,id:0,state:'idle',age:1},5);
  wildlife.finish();for(let o of animalParts)flush(o);
  others(dt);render.autoClear=false;render.clear();render.render(scene,cam);combatHUD.drawHits(playing?p:null);if(playing&&!mounted(p))drawGun(p,dt)}
@@ -220,11 +235,13 @@ let visualDelta=1/60;
 function frame(){
  requestAnimationFrame(frame);visualDelta=min(.5,clock.getDelta());let dt=min(.1,visualDelta);time+=dt;
  if(playing&&!document.hidden){
- movePlayer(dt);if(role!=='guest')simulate(dt,visualDelta);sync(dt);journal.track();renderFleet(dt);rideCamera(dt);bossDraw(dt);
+ movePlayer(dt);archery.tick(selfP(),dt);if(role!=='guest')simulate(dt,visualDelta);sync(dt);journal.track();renderFleet(dt);rideCamera(dt);bossDraw(dt);
  if(shake>0){shake=max(0,shake-dt);cam.rotation.x+=sin(time*55)*shake*.076;cam.rotation.z+=cos(time*47)*shake*.045}
  engineAudio();motes(dt);hud(selfP());let hp=selfP().hp;
  if(hp<previousHP){$('shade').style.boxShadow='inset 0 0 16vw #b52818';setTimeout(()=>$('shade').style.boxShadow='',420)}previousHP=hp;
- fx=fx.filter(e=>{e.obj.position.addScaledVector(e.v,dt);e.v.y-=9.81*dt;if(e.shell)e.obj.rotation.z+=dt*18;if((e.life-=dt)>0)return true;scene.remove(e.obj);return false})}
+ fx=fx.filter(e=>{e.obj.position.addScaledVector(e.v,dt);e.v.y-=9.81*dt;
+ if(e.arrow){e.v.x+=sin(wind)*1.6*dt;e.v.z+=cos(wind)*1.6*dt;e.obj.quaternion.setFromUnitVectors(V(0,0,-1),e.v.clone().normalize());if(e.obj.position.y<ground(e.obj.position.x,e.obj.position.z))e.life=0}
+ if(e.shell)e.obj.rotateX(dt*15);if(e.shell)e.obj.rotation.z+=dt*18;if((e.life-=dt)>0)return true;scene.remove(e.obj);return false})}
  draw(dt)}
 
 
@@ -298,6 +315,7 @@ const fieldHUD=(()=>{
   const [x,z]=point({x:0,z:0});c.save();c.translate(x,z);c.rotate(pi/4);c.fillStyle='#ffbe55';c.fillRect(-8,-8,16,16);c.restore();
   c.font='bold 13px monospace';c.lineWidth=3;c.strokeStyle='#172022';c.fillStyle='#ffd688';
   const cy=z+(z>-55?-19:19);c.strokeText('CAMP',x*.84,cy);c.fillText('CAMP',x*.84,cy);
+  huntBoard.radar(c,p,point);
   const placed=[[0,0]];
   for(let a of [...list.filter(a=>a!==p),p]){
    let i=list.indexOf(a),[u,v]=point(a),ox=u,oz=v;

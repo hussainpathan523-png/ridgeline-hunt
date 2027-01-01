@@ -44,7 +44,7 @@ function rideCamera(dt){
   let c=rigs[p.ride],g=models[p.ride].g,[x,z]=c.seats[p.seat];
   cam.position.set(x,c.eye,z).applyQuaternion(g.quaternion).add(g.position);
   cam.quaternion.copy(g.quaternion).multiply(new T.Quaternion().setFromEuler(new T.Euler(p.pitch,p.yaw,0,'YXZ')));
-  cam.fov=mix(cam.fov,72,1-Math.exp(-dt*14));cam.updateProjectionMatrix()}
+  cockpit.ride(cam,p,g);cam.fov=mix(cam.fov,72,1-Math.exp(-dt*14));cam.updateProjectionMatrix()}
  if(transition>0){transition=max(0,transition-dt);let k=smooth(transition/.38);cam.position.lerp(fromEye,k);cam.quaternion.slerp(fromRot,k)}
  previousEye.copy(cam.position);previousRot.copy(cam.quaternion)
 }
