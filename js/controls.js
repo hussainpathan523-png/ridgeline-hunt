@@ -39,18 +39,20 @@ function buildGun(i){
  receivers.set(slot,receiver);gun.add(receiver);
  armory.attach(i);
  flash.position.set(0,.024,-L*1.12);flash.scale.setScalar(.41);gun.add(flash)}
+const reports=new Map();
 function sound(i,dist){
- if(!audioCtx)return;let a=audioCtx,n=a.sampleRate*.32|0,b=a.createBuffer(1,n,a.sampleRate),data=b.getChannelData(0),quiet=[3,4,6,7].includes(i);
- for(let j=0;j<n;j++)data[j]=(random()-.5)*Math.exp(-j/n*(quiet?28:9));
+ if(!audioCtx)return;let a=audioCtx,n=a.sampleRate*.32|0,quiet=[3,4,6,7].includes(i),key=(quiet?4:0)+floor(random()*4),b=reports.get(key);
+ if(!b){b=a.createBuffer(1,n,a.sampleRate);reports.set(key,b);const data=b.getChannelData(0);
+ for(let j=0;j<n;j++)data[j]=(random()-.5)*Math.exp(-j/n*(quiet?28:9))}
  let src=a.createBufferSource(),g=a.createGain(),filter=a.createBiquadFilter();filter.frequency.value=quiet?1800:860;g.gain.value=(quiet?.29:1.3)/(1+dist*.055);src.buffer=b;src.connect(filter).connect(g).connect(a.destination);src.start()}
 function stopArrow(id,sequence){for(const e of fx)if(e.arrow&&e.owner===id&&e.sequence===sequence)e.life=0}
 function effects(id,i,o,v,sequence){
  let p=selfP();if(!p)return;let from=V(...o),velocity=V(...v);sound(i,dist(p,from));
  if(id===me){kick=1;p.pitch=clamp(p.pitch+armory.shot(i),-1.5,1.5);
- if([0,1,2].includes(i))fx.push({obj:piece(scene,cyl,brass,p.x+.12*cos(p.yaw),from.y-.12,p.z-.12*sin(p.yaw),.009,.039,.009),v:V(2*cos(p.yaw),1.7,-2*sin(p.yaw)),life:.75,shell:true})}
+ if([0,1,2].includes(i)){const shell=runtime.take('case',()=>piece(scene,cyl,brass,0,0,0,.009,.039,.009));shell.position.set(p.x+.12*cos(p.yaw),from.y-.12,p.z-.12*sin(p.yaw));fx.push({obj:shell,v:V(2*cos(p.yaw),1.7,-2*sin(p.yaw)),life:.75,shell:true})}}
  if(i!==6){
-  const arrow=[3,4,7].includes(i),obj=arrow?archery.missile(i):piece(scene,cyl,tracerMat,...o,.007,1.8,.007);
-  if(arrow){scene.add(obj);obj.position.copy(from).addScaledVector(velocity.clone().normalize(),.16)}
+  const arrow=[3,4,7].includes(i),obj=runtime.take(arrow?'arrow'+i:'tracer',()=>arrow?archery.missile(i):piece(scene,cyl,tracerMat,0,0,0,.007,1.8,.007));obj.position.copy(from);
+  if(arrow){obj.position.copy(from).addScaledVector(velocity.clone().normalize(),.16)}
   obj.quaternion.setFromUnitVectors(arrow?V(0,0,-1):up,velocity.clone().normalize());
   fx.push({obj,v:velocity,life:arrow?3:.46,arrow,owner:id,sequence})
  }}
@@ -82,7 +84,7 @@ function show(which){
  panel=which;document.exitPointerLock?.();clearInput();$('pad').hidden=true;
  let p=selfP(),el=$('panel');el.hidden=false;
  el.innerHTML='<h3>'+ (which==='scores'?'Live standings':'Field guide')+' &nbsp; / &nbsp; '+(roomCode?'Room '+roomCode:'Solo')+'</h3>'+
- (which==='scores'?'<div id="list"></div>':'<p>WASD move · Shift sprint · C crouch · Z prone · Space jump<br>Left fire · Right aim<br>Bow: hold fire to draw, release to shoot · Wheel 4× / 8× · R reload<br>Esc frees the cursor · Click the game to resume<br>E enter / exit vehicle · WASD drive<br>1–4 weapons · F harvest · T return · Tab scores<br>J field journal · B market · H bandage · N medicine<br>P pets, traps and patrol map<br>L legendary board · Approach the posters beside the campfire to choose a territory</p><p>Stay still for 3 seconds to return. Damage interrupts travel. Tags bank on arrival. Live capture earns 50% extra. Pine forest · deer and wolves. Western grasslands · lions, bison and elephants. Marsh · hippos and crocodiles. Northern alpine · ibex and sheep. Snow belt above 145 m · polar bears. Beyond 1,140 m look for ancient and legendary tracks.</p><p id="frameMeter">Measuring frame rate…</p><label for="density">Graphics · vegetation and reflections</label><select id="density">'+qualityOptions+'</select><label>Look sensitivity</label><input id="sens" type="range" min=".25" max="3" step=".05" value="'+sensitivity+'">'+(touch?'<button id="gyro">Gyroscope '+(gyro?'on':'off')+'</button>':''))+
+ (which==='scores'?'<div id="list"></div>':'<p>WASD move · Shift sprint · C crouch · Z prone · Space jump<br>Left fire · Right aim<br>Bow: hold fire to draw, release to shoot · Wheel 4× / 8× · R reload<br>Esc frees the cursor · Click the game to resume<br>E enter / exit vehicle · WASD drive<br>1–4 weapons · F harvest · T return · Tab scores<br>J field journal · B market · H bandage · N medicine<br>P pets, traps and patrol map<br>L legendary board · Approach the posters beside the campfire to choose a territory</p><p>Stay still for 3 seconds to return. Damage interrupts travel. Tags bank on arrival. Live capture earns 50% extra. Pine forest · deer and wolves. Western grasslands · lions, bison and elephants. Marsh · hippos and crocodiles. Northern alpine · ibex and sheep. Snow belt above 145 m · polar bears. Beyond 1,140 m look for ancient and legendary tracks.</p><p id="frameMeter">Measuring frame rate…</p><label for="density">Graphics · vegetation and reflections</label><select id="density">'+qualityOptions+'</select><label for="limit">Frame limit</label><select id="limit"><option value="0">Default</option><option>30</option><option>45</option><option>60</option><option>90</option><option>120</option></select><label for="ambient">Wind and wildlife</label><input id="ambient" type="range" min="0" max="100"><button id="perfToggle">F3 · Performance monitor</button><label>Look sensitivity</label><input id="sens" type="range" min=".25" max="3" step=".05" value="'+sensitivity+'">'+(touch?'<button id="gyro">Gyroscope '+(gyro?'on':'off')+'</button>':''))+
  (safe(p)&&!mounted(p)?'<label>Camp armory</label><select id="armory">'+$('kit').innerHTML+'</select>':'')+ '<div class="row"><button onclick="window.lodge.open(&quot;journal&quot;)">J · Journal</button><button onclick="window.lodge.open(&quot;market&quot;)">B · Market</button></div><button class="gold" id="back">Resume hunt</button><button id="disconnect" style="color:#ffbc9d">Exit to main menu</button>';
  $('disconnect').onclick=()=>{
   const exit=$('disconnect');
@@ -90,7 +92,7 @@ function show(which){
   exit.onclick=()=>leaveRoom('Back at the lodge • host or join a room');
  };
  $('back').onclick=closePanel;if($('armory')){$('armory').value=p.kit;$('armory').onchange=e=>{command('equip',+e.target.value);ads=false;closePanel()}}
- if(which==='scores')scores();else{$('density').value=quality;$('density').onchange=e=>setQuality(e.target.value);$('sens').oninput=e=>sensitivity=+e.target.value;if($('gyro'))$('gyro').onclick=async()=>{try{if(window.DeviceOrientationEvent?.requestPermission)await DeviceOrientationEvent.requestPermission();gyro=!gyro;prevGyro=null;$('gyro').textContent='Gyroscope '+(gyro?'on':'off')}catch{note('Orientation permission unavailable')}}}}
+ if(which==='scores')scores();else{tuning.menu();$('sens').oninput=e=>sensitivity=+e.target.value;if($('gyro'))$('gyro').onclick=async()=>{try{if(window.DeviceOrientationEvent?.requestPermission)await DeviceOrientationEvent.requestPermission();gyro=!gyro;prevGyro=null;$('gyro').textContent='Gyroscope '+(gyro?'on':'off')}catch{note('Orientation permission unavailable')}}}}
 window.addEventListener('deviceorientation',e=>{if(!gyro||e.alpha==null)return;let y=innerWidth>innerHeight?e.gamma:e.beta;if(prevGyro)look(wrapped((prevGyro[0]-e.alpha)*pi/180)*240,(prevGyro[1]-y)*4);prevGyro=[e.alpha,y]});
 $('full').onclick=async()=>{try{if(document.fullscreenElement)return await document.exitFullscreen();await document.documentElement.requestFullscreen();await screen.orientation?.lock?.('landscape')}catch{if(playing)note('Use landscape orientation for best results')}};
 for(let id of ['solo','host','join'])$(id).onclick=()=>{unlock();start(id)};
@@ -226,16 +228,16 @@ function draw(dt){
  if(!playing&&briefing.active())briefing.camera();
  populate(cam.position.x,cam.position.z);cullMeadow(cam.position.x,cam.position.z);atmosphere();riverLight();lightShafts();breeze.value=time;water.material.normalMap.offset.set(time*.026,time*.012);burn();
  if(!playing)archery.drops([]);wildlife.begin();for(let o of animalParts)o.count=0;halos.forEach(o=>o.visible=false);
- if(playing){for(let a of animals){let d=dist(a,p);if(d<185)animal(a,d)}archery.drops(loot);for(let a of loot)if(!a.arrow)put(tips,a.x,ground(a.x,a.z)+.75,a.z,.15,.82,.15,ivory,pi)}
+ if(playing){for(let a of animals){let d=dist(a,p);if(d<185&&!runtime.hidden(a,d))animal(a,d)}archery.drops(loot);for(let a of loot)if(!a.arrow)put(tips,a.x,ground(a.x,a.z)+.75,a.z,.15,.82,.15,ivory,pi)}
  else if(briefing.active())briefing.showAnimal();
  else animal({x:1.83,z:-21.4,s:0,yaw:-1.05,id:0,state:'idle',age:1},5);
  if(playing)reserve.draw(p,dt);wildlife.finish();for(let o of animalParts)flush(o);
- others(dt);render.autoClear=false;render.clear();render.render(scene,cam);combatHUD.drawHits(playing?p:null);if(playing&&!mounted(p))drawGun(p,dt)}
+ skyLife.draw();others(dt);render.autoClear=false;render.clear();render.render(scene,cam);combatHUD.drawHits(playing?p:null);if(playing&&!mounted(p))drawGun(p,dt)}
 $('status').textContent='Host or join before entering for multiplayer';
 let previousHP=100;
 let visualDelta=1/60,frames=0,stampFPS=0,lastFPS=0;
 function frame(){
- requestAnimationFrame(frame);visualDelta=min(.5,clock.getDelta());let dt=min(.1,visualDelta);time+=dt;
+ requestAnimationFrame(frame);if(!tuning.begin(performance.now()))return;visualDelta=min(.5,clock.getDelta());let dt=min(.1,visualDelta);time+=dt;
  if(playing&&!document.hidden){
   let ms=performance.now();
   if(ms-stampFPS>1800||!stampFPS){stampFPS=ms;frames=0}
@@ -248,8 +250,8 @@ function frame(){
  if(hp<previousHP){$('shade').style.boxShadow='inset 0 0 16vw #b52818';setTimeout(()=>$('shade').style.boxShadow='',420)}previousHP=hp;
  fx=fx.filter(e=>{e.obj.position.addScaledVector(e.v,dt);e.v.y-=9.81*dt;
  if(e.arrow){e.v.x+=sin(wind)*1.6*dt;e.v.z+=cos(wind)*1.6*dt;e.obj.quaternion.setFromUnitVectors(V(0,0,-1),e.v.clone().normalize());if(e.obj.position.y<ground(e.obj.position.x,e.obj.position.z))e.life=0}
- if(e.shell)e.obj.rotateX(dt*15);if(e.shell)e.obj.rotation.z+=dt*18;if((e.life-=dt)>0)return true;scene.remove(e.obj);return false})}
- draw(dt)}
+ if(e.shell)e.obj.rotateX(dt*15);if(e.shell)e.obj.rotation.z+=dt*18;if((e.life-=dt)>0)return true;runtime.recycle(e.obj);return false})}
+ air.tick();draw(dt);tuning.end()}
 
 
 // North-up hunter radar. The range expands with the party, using logarithmic

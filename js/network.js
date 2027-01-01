@@ -33,7 +33,7 @@ function roomStatus(s){$('status').textContent=s;if(playing)note(s,5)}
 function sessionId(){return 'u'+Array.from(crypto.getRandomValues(new Uint8Array(12)),b=>b.toString(16).padStart(2,'0')).join('')}
 function code4(){const chars='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';return Array.from(crypto.getRandomValues(new Uint8Array(4)),n=>chars[n%32]).join('')}
 function hostWorld(){
- reserve.reset();fleet=rigs.slice(0,depots).map(newRig);players={};let p=players.host=player('host',username(),primary());p.primary=p.kit;
+ skyLife.reset();reserve.reset();fleet=rigs.slice(0,depots).map(newRig);players={};let p=players.host=player('host',username(),primary());p.primary=p.kit;
  day=tick=dtAI=serial=0;animals=[];loot=[];shots=[];
  spawn(species[8],-11,-52);spawn(species[30],17,-77);
  spawn(species[0],0,-32);spawn(species[1],4,-36);spawn(species[2],-5,-39);populateWild()
@@ -165,7 +165,7 @@ function leaveRoom(message='Left room.'){
  if(playing){playing=false;engineAudio();for(let m of models)if(m)m.g.visible=false;reserve.hide();clearInput();panel='';rideView='';document.exitPointerLock?.()}
  clearInput();resetCursor();gyro=false;prevGyro=null;stamina=100;lastEpoch=nextUI=kick=aiming=walkTime=shake=0;zoom=4;
  cam.fov=64;cam.updateProjectionMatrix();$('code').value='';$('boss').hidden=true;
- for(let e of fx)scene.remove(e.obj);fx=[];
+ for(let e of fx)runtime.recycle(e.obj);fx=[];
  for(let e of waves){scene.remove(e.o);e.o.material.dispose()}waves.length=0;
  for(let avatar of people.values())scene.remove(avatar);people.clear();
  $('panel').innerHTML='';$('panel').hidden=$('hud').hidden=$('pad').hidden=$('shade').hidden=true;$('menu').hidden=false;
@@ -183,7 +183,7 @@ function snapshot(id){
  const s=session,link=s?.links.get(id),path=s?.paths.get(id);
  if(!link||!path||link.busy)return;
  const p=link.p;
- const payload={seq:++stateSeq,players,fleet,region:reserve.packet(p),animals:animals.filter(a=>dist(a,p)<290),loot:loot.filter(l=>dist(l,p)<280),day};
+ const payload={seq:++stateSeq,players,fleet:fleet.map(runtime.vehicle),birds:skyLife.packet(),region:reserve.packet(p),animals:animals.filter(a=>dist(a,p)<290).map(runtime.wildlifeState),loot:loot.filter(l=>dist(l,p)<280),day};
  if(path.local){emitTo(id,'state',payload);return}
  if(!path.peer||!s.sendState)return;
  link.busy=true;
@@ -221,7 +221,7 @@ function receive(m){
  if(Number.isSafeInteger(m.seq)){if(m.seq<=latestState)return;latestState=m.seq}
  let old=selfP(),p=m.players[me];if(!p)return;
  if(old&&old.epoch===p.epoch){if(mounted(p))Object.assign(p,{yaw:old.yaw,pitch:old.pitch,steering:old.steering,throttle:old.throttle});else Object.assign(p,pose(old))}
- fleet=m.fleet;syncRigs();reserve.receive(m.region);lastRigPacket=time;
+ fleet=m.fleet.map(v=>typeof v==="number"?newRig(rigs[v],v):v);skyLife.receive(m.birds);syncRigs();reserve.receive(m.region);lastRigPacket=time;
  players=m.players;day=m.day;animals=m.animals;loot=m.loot;
  if(!playing&&session.wants)enter()}
 // Background tabs may stop getting animation frames. Keep authority and room discovery alive.

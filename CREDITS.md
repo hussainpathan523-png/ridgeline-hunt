@@ -21,3 +21,5 @@ These assets are distributed under [Poly Haven's CC0 license](https://polyhaven.
 - Online rooms use [Trystero](https://github.com/dmotz/trystero), loaded from esm.sh when requested.
 
 Phase 3 • The legendary portrait sheet was generated for Ridgeline with OpenAI image generation. The timber board, poster typography, supply icons and cockpit details are drawn in the game.
+
+Phase 6 • Sky birds, wind, cricket and bird calls are generated in the game from original geometry and Web Audio synthesis.

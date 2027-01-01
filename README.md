@@ -1,3 +1,26 @@
+# Ridgeline • Phase 6 • Living skies and performance
+
+Extract everything, including js/surface-worker.js, into your existing GitHub Pages publishing folder. Keep index.html at its root. Refresh all devices and start a fresh multiplayer room using this release. The previous save format and Firestore rules are unchanged.
+
+## Performance controls
+
+Auto is the default. It uses sustained frame times to adjust internal resolution, then changes detail if needed. Allow a few seconds of play after entering the reserve. Manual presets stay fixed. The graphics mode, frame limit and ambient volume are stored in this browser.
+
+- Potato reduces resolution, vegetation distance and shadows. It defaults to 30 FPS.
+- Low and Medium are lighter fixed presets.
+- High uses the Phase 5 resolution ceiling, shadow size and vegetation distances.
+- Ultra allows higher pixel density on compatible screens and higher-resolution shadows.
+- M opens the field guide. Choose a frame limit of 30, 45, 60, 90 or 120, or Default to use the browser refresh rate outside Potato. The lobby is capped at 30.
+- F3 toggles frame rate, frame time, resolution, active wildlife, rendered animals, draw calls, triangle count, texture and geometry counts, plus JavaScript heap usage where supported. The toggle is also in M.
+
+The game builds procedural textures on a worker when available. Roughness uses two channels instead of four with the same sampled values. Smaller scenery batches let cameras discard offscreen patches, and a terrain check skips distant animals hidden by hills. Idle animals beyond 100 and 250 metres think at reduced frequencies, based on the nearest player. Combat, nearby wildlife and legendary behaviour keep their usual updates. Beyond the existing 355 m population boundary the game keeps its original despawn and repopulation rules. Local reuse pools cover animal rigs, casings, tracers and arrows. Room updates omit unused AI fields and send compact references for untouched vehicles.
+
+## Sky and sound
+
+Watch for small flocks with flapping wings. A successful shot makes the bird vanish and pays one coin immediately. No harvest is required. The same bird returns after 50 seconds. A full day and night takes about 21 minutes of simulation time. Only the lighting cycle runs faster. Wind plays throughout, with birds by day and crickets at night. Adjust Wind and wildlife in M, down to zero to mute ambience independently of weapon and vehicle sounds.
+
+## Previous updates
+
 # Ridgeline • Phase 5 • Wildlife and shorelines
 
 Upload the extracted contents into your existing Pages folder. Refresh all clients and host a new room with this version. Keep your existing Firestore rules. The profile format is unchanged.

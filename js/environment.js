@@ -3,7 +3,7 @@ const $=id=>document.getElementById(id),T=THREE,V=(...a)=>new T.Vector3(...a),C=
 let seed=93937;function rand(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}
 const scene=new T.Scene,cam=new T.PerspectiveCamera(64,1,.055,1600),render=new T.WebGLRenderer({antialias:!touch,powerPreference:'high-performance'}),clock=new T.Clock;
 document.body.prepend(render.domElement);render.toneMapping=T.ACESFilmicToneMapping;render.toneMappingExposure=1.18;render.shadowMap.enabled=true;render.shadowMap.type=T.PCFSoftShadowMap;
-function resize(){render.setPixelRatio(min(devicePixelRatio,touch?1:1.35));render.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()}onresize=resize;resize();
+let resolutionScale=1,pixelCeiling=touch?1:1.35;function resize(){render.setPixelRatio(min(devicePixelRatio,pixelCeiling)*resolutionScale);render.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()}onresize=resize;resize();
 const fog=scene.fog=new T.FogExp2(0xffdfac,.0029),sun=new T.DirectionalLight(0xffdb9e,2),bounce=new T.HemisphereLight(0xc9e3ff,0x938368,1.6);
 scene.add(sun,bounce,sun.target,cam);sun.castShadow=true;sun.shadow.mapSize.setScalar(touch?1536:3072);Object.assign(sun.shadow.camera,{left:-49,right:49,bottom:-49,top:49,near:1,far:260});sun.shadow.normalBias=.035;sun.shadow.bias=-.00024;
 let time=0,day=0,wind=0;
@@ -21,7 +21,7 @@ gl_FragColor=vec4(c,1.);
 }`}));
 scene.add(sky);
 function atmosphere(){
- let phase=.162+day*.004,alt=sin(phase),l=ramp(-.18,.12,alt),s=V(.43,abs(alt),-cos(phase)).normalize();
+ let phase=.162+day*.005,alt=sin(phase),l=ramp(-.18,.12,alt),s=V(.43,abs(alt),-cos(phase)).normalize();
  sky.position.copy(cam.position);let u=sky.material.uniforms;u.s.value.copy(s);u.t.value=time;u.light.value=l;
  sun.position.copy(cam.position).addScaledVector(s,110);sun.target.position.copy(cam.position);sun.intensity=.55+2.25*l;sun.color.set(0x9ccaff).lerp(C(0xffcd86),l).lerp(C(0xfff4df),max(0,alt));bounce.intensity=.55+l*1.03;
  fog.color.set(0x344564).lerp(C(0xffdfb0),l).lerp(C(0xc8e3ed),max(0,alt));wind=1.2+sin(day*.04)*1.7;
@@ -46,36 +46,39 @@ function ground(x,z){let u=clamp((x+2000)/8,0,N-.001),v=clamp((z+2000)/8,0,N-.00
 land.setAttribute('color',new T.Float32BufferAttribute(colors,3));land.computeVertexNormals();
 // Tileable noise in layers. Bake each biome once and reuse it across instances.
 const surfaceCache=new Map();
+const surfaces=new Map();
+let textureWorker;
+function stopTextures(){
+ textureWorker?.terminate();textureWorker=null;
+ for(const {kind,size,finish} of surfaces.values())finish(surfacePixels(kind,size));
+ surfaces.clear()
+}
+try{
+ if(location.protocol!=='file:'){
+  textureWorker=new Worker('./js/surface-worker.js');
+  textureWorker.onerror=stopTextures;
+  textureWorker.onmessage=({data:[key,pixels]})=>{
+   surfaces.get(key)?.finish(pixels);surfaces.delete(key);
+   if(!surfaces.size)stopTextures()
+  }
+ }
+}catch{textureWorker=null}
 function bake(kind,scale,size=1024){
  if(['bark','rock','soil','grass','water','fur','skin'].includes(kind))size=1024;
  let key=kind+size+'-'+scale;if(surfaceCache.has(key))return surfaceCache.get(key);
- let maps=[],images=[],count=size*size,mask=size-1,fields=new Float32Array(count);
- for(let i=0;i<3;i++){let c=document.createElement('canvas');c.width=c.height=size;let ctx=c.getContext('2d');images.push(ctx.createImageData(size,size));let t=new T.CanvasTexture(c);t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.setScalar(scale);t.anisotropy=touch?2:4;maps.push(t)}
- let [color,rough,normal]=images.map(i=>i.data);
- let state=152332+kind.charCodeAt(0),rng=()=>((state=Math.imul(1664525,state)+1013904223>>>0)/4294967296);
- for(let k=0;k<6;k++){
-  let nx=(kind==='bark'||kind==='grass'||kind==='fur'?32:kind==='water'?4:8)<<k,ny=(kind==='bark'?2:kind==='water'?16:8)<<k;
-  let grid=new Float32Array(nx*ny);for(let j=0;j<grid.length;j++)grid[j]=rng()-.5;
-  let gain=.68**k;
-  for(let y=0;y<size;y++){let v=y*ny/size,row=(v|0)*nx,row2=(row+nx)%grid.length;v=smooth(v%1);
-   for(let x=0;x<size;x++){let u=x*nx/size,a=u|0,b=(a+1)%nx;u=smooth(u%1);fields[y*size+x]+=gain*mix(mix(grid[row+a],grid[row+b],u),mix(grid[row2+a],grid[row2+b],u),v)}}}
- for(let i=0;i<count;i++){
-  let x=i&mask,y=i>>Math.log2(size),f=fields[i],grain=rng()-.5;
-  if(kind==='bark')f=.62*f-.62*Math.exp(-Math.abs(f)*23)+grain*.16;
-  if(kind==='fur')f+=.14*sin(.89*x+sin(.025*y)*2+f*3);
-  if(kind==='grass')f+=.24*sin(.6*x+.16*y+f*3);
-  if(kind==='skin')f+=.12*sin(.5*x+f)*cos(.7*y);
-  fields[i]=f+grain*(kind==='water'?.018:.19)}
- for(let i=0;i<count;i++){
-  let j=i*4,f=fields[i],v=(kind==='fur'||kind==='skin'?225:209)+f*(kind==='bark'?93:72);
-  let moss=kind==='rock'?ramp(.035,.5,f):0;
-  color[j]=v-96*moss;color[j+1]=v-51*moss;color[j+2]=v-140*moss;color[j+3]=255;
-  rough[j]=rough[j+1]=rough[j+2]=(kind==='water'?115:205)-f*64;rough[j+3]=255;
-  let strength=kind==='water'?440:kind==='fur'?88:168;
-  normal[j]=128+strength*(fields[(i-1+count)%count]-fields[(i+1)%count]);
-  normal[j+1]=128+strength*(fields[(i+size)%count]-fields[(i-size+count)%count]);normal[j+2]=248;normal[j+3]=255}
- maps.forEach((t,i)=>t.image.getContext('2d').putImageData(images[i],0,0));
- let data={map:maps[0],roughnessMap:maps[1],normalMap:maps[2]};surfaceCache.set(key,data);return data}
+ const maps=[[213,213,213,255],[0,170],[128,128,248,255]].map((v,i)=>{
+  const t=new T.DataTexture(new Uint8Array(v),1,1,i===1?T.RGFormat:T.RGBAFormat);
+  t.flipY=true;t.generateMipmaps=true;t.magFilter=T.LinearFilter;t.minFilter=T.LinearMipmapLinearFilter;
+  t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.setScalar(scale);t.anisotropy=touch?2:4;t.needsUpdate=true;return t
+ });
+ const data={map:maps[0],roughnessMap:maps[1],normalMap:maps[2]};surfaceCache.set(key,data);
+ function finish(pixels){
+  maps.forEach((t,i)=>{t.dispose();t.image={data:new Uint8Array(pixels[i]),width:size,height:size};t.needsUpdate=true})
+ }
+ if(textureWorker&&size>=512){surfaces.set(key,{finish,kind,size});textureWorker.postMessage([key,kind,size])}
+ else finish(surfacePixels(kind,size));
+ return data
+}
 const std=(color,opts={})=>new T.MeshStandardMaterial({flatShading:false,color,...opts}),wood=std(0x69432c,bake('bark',2)),leaves=std(0xffffff,bake('leaf',2,256)),stone=std(0x938f83,bake('rock',1)),metal=std(0x41484a,{...bake('steel',1,256),metalness:.62,roughness:.47});
 function mesh(g,m,parent=scene,x=0,y=0,z=0){let o=new T.Mesh(g,m);parent.add(o);o.position.set(x,y,z);o.castShadow=o.receiveShadow=true;return o}
 const box=new T.BoxGeometry(),sphere=new T.SphereGeometry(1,12,9),cyl=new T.CylinderGeometry(1,1,1,10),cone=new T.ConeGeometry(1,1,9),rock=new T.IcosahedronGeometry(1,1);
@@ -191,8 +194,8 @@ const props=[],meadow=[],grassRoot=new T.Group(),grassGrid=64,sectorWidth=4000/g
 grassRoot.name='Permanent meadow sectors';scene.add(grassRoot);
 const elevation=new T.DataTexture(heights,N+1,N+1,T.RedFormat,T.FloatType);
 elevation.needsUpdate=true;
-let quality=touch?1:2;
-const qualityOptions='<option value="0">Low</option><option value="1">Medium</option><option value="2">High</option>';
+let quality=touch?1:2,compactScene=false,parkRange=touch?250:390;
+const qualityOptions='<option value="auto">Auto</option><option value="potato">Potato</option><option value="0">Low</option><option value="1">Medium</option><option value="2">High</option><option value="ultra">Ultra</option>';
 function meadowMaterial(isFern){
  let mat=std(0xffffff,{vertexColors:true,side:T.DoubleSide,transparent:true,forceSinglePass:true});
  mat.customProgramCacheKey=()=>isFern?'rootedFern':'rootedGrass';
@@ -303,7 +306,7 @@ function cullMeadow(x,z){
   for(let c of region.cells){
   // Conservative nearest point. A hidden cell always lies beyond the zero-alpha boundary.
   let dx=max(0,abs(x-c.cx)-sectorWidth*.5-5),dz=max(0,abs(z-c.cz)-sectorWidth*.5-5),d2=dx*dx+dz*dz;
-  c.grass.visible=d2<421*421;
+  c.grass.visible=d2<(compactScene?205*205:421*421);
   c.grass.geometry=tileShapes[d2<107*107?1:0][quality];
   if(c.fern){c.fern.visible=d2<127*127;if(c.fern.visible&&typeof detailFerns==="function")detailFerns(c,d2)}
  }}
@@ -334,7 +337,7 @@ props.forEach((p,i)=>{
  propGrid.get(key).push(i)
 });
 function nearbyScenery(x,z){
- const d=touch?250:390,out=[];
+ const d=parkRange,out=[];
  for(let i=floor((x-d)/100);i<=floor((x+d)/100);i++)for(let j=floor((z-d)/100);j<=floor((z+d)/100);j++){
   const cell=propGrid.get(i*64+j);if(cell)for(const k of cell)marked[k>>>5]|=1<<(k&31)
  }
@@ -349,7 +352,7 @@ let lastX=1e5,lastZ=1e5,solid=[];
 function populate(X,Z){
  if(hypot(X-lastX,Z-lastZ)<14)return;lastX=X;lastZ=Z;solid=[];seed=77;
  let list=[trunk,pine,bush,rocks,...highland.batches];for(let o of list)o.count=0;
- for(let p of nearbyScenery(X,Z)){let {x,z,h,type,s,a}=p,r=(x-X)**2+(z-Z)**2;if(r>(touch?250:390)**2)continue;
+ for(let p of nearbyScenery(X,Z)){let {x,z,h,type,s,a}=p,r=(x-X)**2+(z-Z)**2;if(r>parkRange**2)continue;
  let H=6+s*11;
  if(type<.64){
  put(trunk,x,h+H*.35-.6,z,H*.019,H*.79,H*.019);if(r<5000)solid.push(p);if(replaceTree(p,H,r))continue;
@@ -359,7 +362,7 @@ function populate(X,Z){
  }else if(type<.84)placeBoulder(p,r);
  else if(r<30000){if(type<.97&&replaceBush(p,r))continue;if(type<.97)put(bush,x,h+.36,z,.7+s,.5+s*.5,1,C(0x657b32),0,a);else put(trunk,x,h+.24,z,.25,4,.25,null,pi/2,a,0)}
  }
- list.forEach(flush)}
+ list.forEach(flushScenery)}
 // Camp canvas shelters, fire ring and trophy post
 for(let side of [-1,1]){let p=new T.Group;scene.add(p);p.position.set(side*9,10,-4);p.rotation.y=-side*.65;
 for(let j of [-1,1])piece(p,box,0x82764a,j*1.13,1.46,0,.12,3.8,5,0,0,j*.66);
@@ -404,3 +407,42 @@ function lightShafts(){
  let o=beams[i++],x=V().crossVectors(s,cam.position.clone().sub(m)).normalize(),z=V().crossVectors(x,s);
  o.visible=true;o.position.copy(m);o.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(x,s,z));o.scale.set(2+a.s*3,p.distanceTo(g),1)}
  for(;i<beams.length;i++)beams[i].visible=false}
+
+// Sharing geometry across small batches lets each camera and shadow pass
+// reject whole patches of trees and rocks without touching their detail.
+const sceneryBatches=new WeakMap();
+function flushScenery(source){
+ const pool=sceneryBatches.get(source)||[];
+ for(const p of pool)p.visible=false;
+ const faces=(source.geometry.index?.count||source.geometry.attributes.position.count)/3;
+ if(source.count*faces<18000){source.visible=true;flush(source);return}
+ source.visible=false;
+ const groups=new Map(),data=source.instanceMatrix.array,tint=source.instanceColor?.array;
+ const span=faces>1000?55:135;
+ for(let i=0;i<source.count;i++){
+  let k=floor(data[i*16+12]/span)*128+floor(data[i*16+14]/span);
+  if(!groups.has(k))groups.set(k,[]);
+  groups.get(k).push(i)
+ }
+ let n=0;
+ for(const items of groups.values()){
+  let batch=pool[n];
+  if(!batch||batch.instanceMatrix.count<items.length||!!tint!==!!batch.instanceColor){
+   if(batch){scene.remove(batch);batch.dispose()}
+   const capacity=2**Math.ceil(Math.log2(max(4,items.length)));
+   batch=pool[n]=new T.InstancedMesh(source.geometry,source.material,capacity);
+   if(tint)batch.instanceColor=new T.InstancedBufferAttribute(new Float32Array(capacity*3),3);
+   batch.matrixAutoUpdate=false;scene.add(batch)
+  }
+  n++;batch.material=source.material;batch.geometry=source.geometry;
+  batch.castShadow=source.castShadow;batch.receiveShadow=source.receiveShadow;
+  batch.visible=true;batch.count=items.length;
+  for(let j=0;j<items.length;j++){
+   let k=items[j];
+   for(let u=0;u<16;u++)batch.instanceMatrix.array[j*16+u]=data[k*16+u];
+   if(tint)for(let u=0;u<3;u++)batch.instanceColor.array[j*3+u]=tint[k*3+u]
+  }
+  batch.computeBoundingSphere();batch.boundingSphere.radius+=3;flush(batch)
+ }
+ sceneryBatches.set(source,pool)
+}

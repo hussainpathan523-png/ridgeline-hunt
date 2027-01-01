@@ -202,7 +202,15 @@ const wildlife=(()=>{
   }
   return {geo,mat,spec,legs,ears,wings,neck,head,jaw,tail,tip,trunk,spine,B,W,Y,Z,L,H,hare,runner,croc,rex}
  }
+ const spare=[];
+ function retire(r){
+  scene.remove(r.m);r.display=null;
+  if(spare.length<12)spare.push(r);else r.m.skeleton.dispose()
+ }
  function create(s,grade){
+  const idx=spare.findIndex(r=>r.s===s&&r.grade===grade);
+  if(idx>=0){const r=spare.splice(idx,1)[0];r.feed=r.pace=0;r.last=time;scene.add(r.m);return r}
+
   const cacheKey=s.id+":"+grade;
   let b=blueprints.get(cacheKey);if(!b){b=build(s,grade);blueprints.set(cacheKey,b)}
   const m=new T.SkinnedMesh(b.geo,b.mat),bones=[];
@@ -217,10 +225,10 @@ const wildlife=(()=>{
  function begin(){stamp++}
  function finish(){
   for(let [id,r] of live)if(r.stamp!==stamp){
-   r.m.visible=false;if(time-r.last>2){scene.remove(r.m);r.m.skeleton.dispose();live.delete(id)}
+   r.m.visible=false;if(time-r.last>2){retire(r);live.delete(id)}
   }
   if(blueprints.size>44){
-   const used=new Set(Array.from(live.values(),v=>v.b));
+   const used=new Set([...live.values(),...spare].map(v=>v.b));
    for(let [key,b] of blueprints)if(!used.has(b)){
     b.geo.dispose();b.mat.dispose();blueprints.delete(key);
     if(blueprints.size<=36)break
@@ -230,7 +238,7 @@ const wildlife=(()=>{
  function show(a,d){
   const s=species[a.s],id=a.id;
   let r=live.get(id);
-  if(r&&(r.s!==s||r.grade!==a.grade)){scene.remove(r.m);r.m.skeleton.dispose();live.delete(id);r=null}
+  if(r&&(r.s!==s||r.grade!==a.grade)){retire(r);live.delete(id);r=null}
   if(!r){r=create(s,a.grade);r.grade=a.grade;r.phase=a.id*2.46;live.set(id,r)}
   const {b,bones:o,m}=r,dt=clamp(time-r.last,0,.12),dead=a.state==='down',
     speed=dead?0:a.speed||0,run=clamp((speed-2)/3),charge=a.state==='charge',attack=a.state==='attack',warn=a.state==='warn'||a.state==='windup';

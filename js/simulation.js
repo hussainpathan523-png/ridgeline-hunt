@@ -38,9 +38,10 @@ function populateWild(){
 function sight(a,b){
  for(let j=1;j<6;j++){let k=j/6;if(ground(mix(a.x,b.x,k),mix(a.z,b.z,k))>mix(ground(a.x,a.z),ground(b.x,b.z),k)+1.15)return false}return true}
 function down(a,yaw,live=false){a.state='down';a.foe=a.focus=null;a.windup=0;a.age=0;a.roll=0;a.spin=1.7;a.live=live;a.kx=sin(yaw)*3;a.kz=cos(yaw)*3;a.speed=0}
-function ai(dt){
+function ai(elapsed){
  let ps=active();
  for(let a of animals){
+ const dt=runtime.think(a,ps,elapsed);if(!dt)continue;
  a.age+=dt;a.cool-=dt;
  if(a.state==='down'){if(a.age<1.3){a.spin+=dt*9;a.roll+=a.spin*dt;if(a.roll>1.54){a.roll=1.54;a.spin*=-.25}}continue}
  let s=species[a.s],hunter=s.t===1||s.t===3||s.t===2&&['saber','bear','wolf','rex'].includes(s.f),target=null,best=Infinity;
@@ -168,6 +169,7 @@ function ballistics(dt){
  for(let a of shootable){if(a.state==='down'||a.trapped||abs(a.x-o.x)>abs(d.x)+7||abs(a.z-o.z)>abs(d.z)+7)continue;
  const contact=animalContact(a,o,d,len);
  if(contact&&contact.at<best){best=contact.at;zone=contact.zone;target=a}}
+ if(!b.helper&&i!==6)skyLife.check(p,o,d,hit);
  if(!b.helper&&!safe(p))for(const r of patrol.targets())for(const h of [.45,1,1.55])hit(r.x,r.y+h,r.z,.45,r);
  if(!b.helper&&!p.grace&&!safe(p))for(let a of ps)if(a!==p&&!a.grace&&!safe(a))for(let j of [.36,.98,1.55])hit(a.x,a.y+j*(a.prone?.28:a.crouch?.67:1),a.z,.37,a);
  for(let j=0;j<=1;j+=.125){if(j>=best)break;let x=o.x+d.x*j,z=o.z+d.z*j;if(o.y+d.y*j<ground(x,z)){target=null;b.life=0;end.copy(o).addScaledVector(d,j);break}}
@@ -176,7 +178,8 @@ function ballistics(dt){
  }
  if(target){
   const a=target,damage=(b.helper?48:weapons[i][2])*(a.tags?1:finishPower(b.finish,i))*(zone&&zone!=='BODY'?2.5:1);
-  if(a.guard)reserve.strike(p,a,damage);else if(a.tags)hurt(a,damage,p);
+  if(a.bird){skyLife.claim(p,a);return false}
+   if(a.guard)reserve.strike(p,a,damage);else if(a.tags)hurt(a,damage,p);
   else{
    if(!b.helper)reserve.report(p,a);
    if(a.youngWild)reserve.scare(a,p);
