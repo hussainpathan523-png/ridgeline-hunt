@@ -4,10 +4,17 @@ const rigs=[
  {name:'Dirt bike',x:-2.4,z:-21,hp:145,max:42,acc:17,turn:2.55,track:0,base:.84,r:.36,eye:1.62,seats:[[0,.18]]},
  {name:'Dune buggy',x:5.7,z:-21,hp:295,max:34,acc:13,turn:1.87,track:1,base:1.15,r:.45,eye:1.53,seats:[[-.41,.16],[.41,.16]]}
 ];
-function newRig(c,id){return {...motion(ground(c.x,c.z)),spring:0,springV:0,hitTimer:0,id,x:c.x,z:c.z,y:ground(c.x,c.z),yaw:0,roll:0,pitch:0,steer:0,v:0,spin:0,hp:c.hp,repair:0,idle:0,seats:c.seats.map(()=>null)}}
+rigs.forEach((c,i)=>c.type=i);
+for(let z=-1800;z<=1800;z+=225){
+ let side=z%450?1:-1,x=river(z);
+ for(let i=0;i<105&&ground(x+side*3,z)<-.45;i++)x+=side;
+ rigs.push({boat:true,type:3,name:'River skiff',x,z,hp:340,max:32,acc:15,turn:2,track:.87,base:1.44,r:.42,eye:1.78,seats:[[-.38,.2],[.38,.2],[0,1.24]]})
+}
+const depots=rigs.length;
+function newRig(c,id){return {baseId:id,...motion(max(-.29,ground(c.x,c.z))),spring:0,springV:0,hitTimer:0,id,x:c.x,z:c.z,y:max(-.29,ground(c.x,c.z)),yaw:c.boat?Math.sign(c.x-river(c.z))*1.35:0,roll:0,pitch:0,steer:0,v:0,spin:0,hp:c.hp,repair:0,idle:0,seats:c.seats.map(()=>null)}}
 let fleet=rigs.map(newRig);
 const mounted=p=>p&&p.ride>=0,driver=p=>mounted(p)&&p.seat===0;
-function nearestRig(p){return fleet.filter(v=>dist(p,v)<(v.id===1?2.8:3.55)).sort((a,b)=>dist(p,a)-dist(p,b))[0]}
+function nearestRig(p){return fleet.filter(v=>!v.off&&v.seats.includes(null)&&dist(p,v)<(rigs[v.id].type===1?2.8:3.55)).sort((a,b)=>dist(p,a)-dist(p,b))[0]}
 function rigPoint(v,x,z){return {x:v.x+x*cos(v.yaw)+z*sin(v.yaw),z:v.z-x*sin(v.yaw)+z*cos(v.yaw)}}
 function placeRider(p,v){let a=rigPoint(v,...rigs[v.id].seats[p.seat]);p.x=a.x;p.z=a.z;p.y=v.y+v.spring+rigs[v.id].eye-1.66;p.vy=v.vy;p.onGround=v.onGround;p.highestAirY=p.y;p.netPeak=p.y}
 function dismount(p){
@@ -25,8 +32,8 @@ function toggleRig(p){
  let v=nearestRig(p);if(!v)return tell(p,'Move closer to a vehicle');
  if(v.hp<=0)return tell(p,'Repairing • '+Math.ceil(v.repair)+' s');
  let seat=v.seats.indexOf(null);if(seat<0)return tell(p,'All seats occupied');
- v.seats[seat]=p.id;v.idle=0;
- Object.assign(p,{ride:v.id,seat,yaw:0,pitch:v.id===1?-.245:-.16,channel:0,reload:0,walking:false,sprint:false,prone:false,crouch:false,steering:0,throttle:0,epoch:p.epoch+1});
+ v.fresh=false;v.seats[seat]=p.id;v.idle=0;
+ Object.assign(p,{ride:v.id,seat,yaw:0,pitch:rigs[v.id].type===1?-.245:-.16,channel:0,reload:0,walking:false,sprint:false,prone:false,crouch:false,steering:0,throttle:0,epoch:p.epoch+1});
  placeRider(p,v);tell(p,rigs[v.id].name+(seat?' • Passenger':' • Driver'));
 }
 function ramRig(v,damage){
@@ -37,8 +44,9 @@ function ramRig(v,damage){
 }
 function advanceRig(v,dt){
  let c=rigs[v.id],p=players[v.seats[0]];
- if(v.repair){v.repair-=dt;if(v.repair<=0)Object.assign(v,newRig(c,v.id));return}
- if(!p){v.idle+=dt;if(v.idle>90&&dist(v,c)>6&&!active().some(a=>dist(a,v)<45)){Object.assign(v,newRig(c,v.id));return}}
+ if(v.repair){v.repair-=dt;if(v.repair<=0)returnRig(v);return}
+ if(!p&&v.fresh)return;
+ if(!p){v.idle+=dt;if(v.idle>90&&dist(v,c)>6&&!active().some(a=>dist(a,v)<45)){returnRig(v);return}}
  let steer=p?.steering||0,gas=p?.throttle||0;
  v.steer=mix(v.steer,steer,1-Math.exp(-9*dt));
  let brake=gas*v.v<0,force=gas*(brake?25:c.acc),drag=gas?.09:p?1.35:3.8;
@@ -46,8 +54,8 @@ function advanceRig(v,dt){
  if(grip){
   v.v=clamp(v.v+(force-drag*v.v-(gas?sin(v.pitch)*7:0))*dt,-c.max*.36,c.max);
   if(!gas&&abs(v.v)<.06)v.v=0;
-  v.yaw-=v.steer*c.turn*clamp(v.v/6,-1,1)*dt/(1+.025*abs(v.v))}
- let q=stepBody(v,-sin(v.yaw)*v.v,-cos(v.yaw)*v.v,dt,'car',c.track+(v.id===1?.35:.18),c.eye+.24);
+  v.yaw-=v.steer*c.turn*(c.boat?max(.49,abs(v.v)/12>1?1:abs(v.v)/12):clamp(v.v/6,-1,1))*dt/(1+.025*abs(v.v))}
+ let q=stepBody(v,-sin(v.yaw)*v.v,-cos(v.yaw)*v.v,dt,'car',c.track+(rigs[v.id].type===1?.35:.18),c.eye+.24);
  v.hitTimer=max(0,v.hitTimer-dt);
  if(q.hit){
   let impact=q.impact/dt;
@@ -56,18 +64,20 @@ function advanceRig(v,dt){
    if(v.repair)return
   }else if(impact>abs(v.v)*.72)v.v*=.54
  }
+ if(ground(v.x,v.z)<0&&!c.boat)v.v=clamp(v.v,-8,14);
+ if(c.boat&&q.hit)v.v=0;
  v.spin-=v.v*dt/c.r;
- let n=getTerrainNormal(v.x,v.z),k=1-Math.exp(-dt*(v.id===2?13:9));
+ let n=ground(v.x,v.z)<0?{x:0,y:1,z:0}:getTerrainNormal(v.x,v.z),k=1-Math.exp(-dt*(c.type===2?13:9));
  let pitch=v.onGround?atan2(n.x*sin(v.yaw)+n.z*cos(v.yaw),n.y):clamp(atan2(v.vy,max(7,abs(v.v)))*Math.sign(v.v),-.62,.65);
  v.pitch=mix(v.pitch,clamp(pitch,-.78,.78),k);
- let bank=v.onGround?atan2(-n.x*cos(v.yaw)+n.z*sin(v.yaw),n.y)-v.steer*min(1,abs(v.v)/13)*(v.id===1?.42:-.055):0;
+ let bank=v.onGround?atan2(-n.x*cos(v.yaw)+n.z*sin(v.yaw),n.y)-v.steer*min(1,abs(v.v)/13)*(rigs[v.id].type===1?.42:-.055):0;
  v.roll=mix(v.roll,clamp(bank,-.64,.64),k);
  let rest=v.onGround?sin(v.spin*1.6)*min(.035,abs(v.v)*.002):.045;
- v.springV+=((rest-v.spring)*(v.id===2?112:176)-v.springV*(v.id===2?13:21))*dt;
+ v.springV+=((rest-v.spring)*(c.type===2?112:176)-v.springV*(c.type===2?13:21))*dt;
  v.spring=clamp(v.spring+v.springV*dt,-.2,.18);
  for(let id of v.seats)if(id)placeRider(players[id],v)
 }
-function updateFleet(dt){let n=Math.ceil(dt/.016);for(let j=0;j<n;j++)for(let v of fleet)advanceRig(v,dt/n)}
+function updateFleet(dt){supplyFleet(dt);let n=Math.ceil(dt/.016);for(let j=0;j<n;j++)for(let v of fleet)if(!v.off)advanceRig(v,dt/n)}
 function provoke(a,p){
  let s=species[a.s];if(!s.defensive){if(!s.t){a.away=bearing(p,a);a.panic=6;a.state='flee'}return}
  if(a.foe!==p.id){tell(p,s.name+' • charging!');animalCall(a)}

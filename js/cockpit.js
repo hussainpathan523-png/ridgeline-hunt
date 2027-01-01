@@ -2,13 +2,13 @@
 const cockpit=(()=>{
  const hide=std(0x352e26,{roughness:.85}),knuckle=std(0x171d20),seam=std(0xb47944),cloth=std(0x515639,{roughness:.95});
  const lime=new T.MeshBasicMaterial({color:0xbad9a3}),lit=new T.MeshBasicMaterial({color:0xfa5536}),amber=new T.MeshBasicMaterial({color:0xffb851});
- function anchor(i,s){return i===1?V(s*.367,.092,.118):V(s*.177,.067,0)}
+ function anchor(i,s){return rigs[i].type===1?V(s*.367,.092,.118):V(s*.177,.067,0)}
  function grip(i,s){
   const {wheel}=models[i],c=rigs[i],[x,z]=c.seats[0];
   return anchor(i,s).applyQuaternion(wheel.quaternion).add(wheel.position).sub(V(x,c.eye-1.64,z))
  }
  function hand(m,i,s){
-  const bike=i===1,g=groupAt(m.wheel,...anchor(i,s).toArray());
+  const bike=rigs[i].type===1,g=groupAt(m.wheel,...anchor(i,s).toArray());
   const palm=groupAt(g);
   const oval=(mat,x,y,z,w,h,d)=>piece(palm,sphere,mat,x,y,z,w,h,d);
   oval(hide,0,.005,.039,.048,.064,.037);
@@ -33,7 +33,7 @@ const cockpit=(()=>{
   return {g,fore,s}
  }
  function decorate(m,i){
-  const bike=i===1,c=rigs[i],wheel=m.wheel;
+  const bike=rigs[i].type===1,c=rigs[i],wheel=m.wheel;
   m.hands=[-1,1].map(s=>hand(m,i,s));m.turn=0;m.bob=m.dive=m.prev=0;
   const bits=groupAt(m.g),trim=groupAt(wheel);
   if(bike){
@@ -69,16 +69,16 @@ const cockpit=(()=>{
     piece(needle,box,lit,0,.03,0,.006,.068,.004);m.needles.push(needle)
    }
    for(let s of [-1,1]){
-    const x=s*.69,z=i===0?2.06:1.66;
+    const x=s*.69,z=rigs[i].type===0?2.06:1.66;
     piece(bits,box,steel,x,.48,z+.045,.24,.052,.11);
     piece(bits,box,metal,s*.76,c.eye-.57,-.576,.076,.15,.09)
    }
   }
   bundle(bits);bundle(trim);
-  m.stops=[-1,1].map(s=>piece(m.g,box,lit,bike?s*.06:s*.67,bike?.89:i===0?.93:.72,bike?.91:i===0?2.09:1.69,bike?.083:.22,bike?.053:.13,.04))
+  m.stops=[-1,1].map(s=>piece(m.g,box,lit,bike?s*.06:s*.67,bike?.89:rigs[i].type===0?.93:.72,bike?.91:rigs[i].type===0?2.09:1.69,bike?.083:.22,bike?.053:.13,.04))
  }
  function animate(m,v,p,dt){
-  const i=v.id,bike=i===1,c=rigs[i],drive=driver(p)&&p.ride===i,rate=1-Math.exp(-dt*14);
+  const i=v.id,bike=rigs[i].type===1,c=rigs[i],drive=driver(p)&&p.ride===i,rate=1-Math.exp(-dt*14);
   if(!m.hands)decorate(m,i);
   const velocity=abs(v.v)/c.max,brake=v.v*(players[v.seats[0]]?.throttle||0)<0;
   m.turn=mix(m.turn,v.steer,rate);

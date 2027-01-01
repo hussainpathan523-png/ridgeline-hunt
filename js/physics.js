@@ -65,9 +65,9 @@ function landingFX(damage){
  for(let n of [134,138,71]){let o=audioCtx.createOscillator();o.type='sawtooth';o.frequency.setValueAtTime(n,t);o.frequency.exponentialRampToValueAtTime(n*.47,t+.32);o.connect(filter);o.start();o.stop(t+.4)}
 }
 function stepBody(e,vx,vz,dt,kind,r,h){
- let car=kind==='car',human=kind==='human',floorY=ground(e.x,e.z),n=getTerrainNormal(e.x,e.z),steep=n.y<gradeLimit-1e-7;
+ let car=kind==='car',human=kind==='human',floorY=car?max(-.29,ground(e.x,e.z)):ground(e.x,e.z),n=getTerrainNormal(e.x,e.z),steep=n.y<gradeLimit-1e-7;
  let grounded=e.onGround&&e.y<=max(floorY,human?-.85:-1e4)+.01&&e.vy<=0;
- if(grounded&&steep){
+ if(grounded&&steep&&!(car&&floorY<=0)){
   let along=vx*n.x+vz*n.z,k=n.x*n.x+n.z*n.z;
   if(along<0){vx-=along*n.x/k;vz-=along*n.z/k}
   e.slideX=(e.slideX+25*n.y*n.x*dt)*Math.exp(-.86*dt);
@@ -75,17 +75,17 @@ function stepBody(e,vx,vz,dt,kind,r,h){
  }else if(grounded){e.slideX*=Math.exp(-12*dt);e.slideZ*=Math.exp(-12*dt)}
  vx+=e.slideX+e.carryX;vz+=e.slideZ+e.carryZ;
  let x=e.x+vx*dt,z=e.z+vz*dt,nd=getTerrainNormal(x,z);
- if(nd.y<gradeLimit-1e-7&&ground(x,z)>floorY&&e.y<=ground(x,z)+.15){
+ if(!(car&&floorY<=0)&&nd.y<gradeLimit-1e-7&&ground(x,z)>floorY&&e.y<=ground(x,z)+.15){
   let k=min(0,vx*nd.x+vz*nd.z)/(nd.x*nd.x+nd.z*nd.z);
   x-=k*nd.x*dt;z-=k*nd.z*dt
  }
  let q=resolveWorld(e,x,z,r,h,car);x=clamp(q.x,-1995,1995);z=clamp(q.z,-1995,1995);
  let b=ground(x,z);
- if((car&&(b<-.32||fleet.some(a=>a!==e&&hypot(x-a.x,z-a.z)<r+rigs[a.id].track+.83&&abs(e.y-a.y)<2&&hypot(x-a.x,z-a.z)<dist(e,a))))||
+ if((car&&(rigs[e.id].boat&&b>-.12||fleet.some(a=>!a.off&&a!==e&&hypot(x-a.x,z-a.z)<r+rigs[a.id].track+.83&&abs(e.y-a.y)<2&&hypot(x-a.x,z-a.z)<dist(e,a))))||
  (kind==='animal'&&(b<-.55||hypot(x,z)<18.3)&&e.state!=='down')){
   x=e.x;z=e.z;b=floorY;q.hit=true;q.impact=max(q.impact,hypot(vx,vz)*dt)
  }
- let level=human?max(b,-.85):b,grade=(level-(human?max(floorY,-.85):floorY))/dt;
+ let level=car?max(-.29,b):human?max(b,-.85):b,grade=(level-(human?max(floorY,-.85):floorY))/dt;
  if(grounded){
   if(car&&e.rise>1.15&&e.rise-grade>.6&&abs(e.v)>6&&!q.hit){e.vy=min(20,e.rise);grounded=false}
   else if(grade<-.2&&grade>=e.rise-.9)e.vy=grade;

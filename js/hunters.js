@@ -57,7 +57,7 @@ const hunterArt=(()=>{
  }
  function create(p){
   let idx=0;for(let ch of p.name+p.id)idx=(idx*31+ch.charCodeAt(0))%palette.length;
-  const coat=palette[idx],root=groupAt(scene),torso=groupAt(root),head=groupAt(torso,0,.725,-.028),weapon=groupAt(root);
+  if(p.guard)idx=palette.length;const coat=p.guard?0x425947:palette[idx],root=groupAt(scene),torso=groupAt(root),head=groupAt(torso,0,.725,-.028),weapon=groupAt(root);
   shape(torso,'body'+idx,(e,b,c)=>{
    e(coat,0,.318,0,.217,.352,.154);
    e(coat,0,.476,0,.265,.157,.144);
@@ -118,6 +118,7 @@ const hunterArt=(()=>{
   });
   const label=document.createElement('span');
   label.style.cssText='position:absolute;transform:translate(-50%,-100%);pointer-events:none;white-space:nowrap;letter-spacing:.5px;color:#ffe1a2;background:#0a161abb;border-radius:4px;padding:3px 6px;font:600 11px monospace';
+  if(p.guard){label.style.background='#5c241cd9';label.style.color='#ffd2af'}
   $('hud').prepend(label);
   root.addEventListener('removed',()=>{label.remove();flare.material.dispose()});
   root.data={torso,head,weapon,flare,clip,limbs,label,kit:-1,step:0,pitch:0,load:{},kick:0,shot:p.shot,walk:0,run:0,duck:0,low:0,jump:0,clock:0};
@@ -134,7 +135,7 @@ const hunterArt=(()=>{
   return a.clone().lerp(b,.5).addScaledVector(pole,sqrt(max(.0003,length*length-len*len*.25)))
  }
  function poseHunter(g,p,dt){
-  const r=g.data,{torso,head,weapon,limbs,flare,label}=r,seat=mounted(p),bike=seat&&p.ride===1;
+  const r=g.data,{torso,head,weapon,limbs,flare,label}=r,seat=mounted(p),bike=seat&&rigs[p.ride].type===1;
   const snap=r.epoch!==p.epoch||dist(g.position,p)>7||r.ride!==p.ride||r.seat!==p.seat||!g.visible;
   const k=snap?1:1-Math.exp(-dt*19),blend=snap?1:1-Math.exp(-dt*12);
   if(snap){r.kick=0;r.shot=p.shot;r.walk=0;r.load.active=false}
@@ -244,7 +245,7 @@ const hunterArt=(()=>{
 })();
 function others(dt=.016){
  const seen=new Set();cam.updateMatrixWorld();
- if(playing)for(const p of active().flatMap(h=>h.ally&&!mounted(h)?[h,h.ally]:[h]))if(p.id!==me){
+ if(playing)for(const p of active().flatMap(h=>h.ally&&!mounted(h)?[h,h.ally]:[h]).concat(reserve.units()))if(p.id!==me&&(!mounted(p)||models[p.ride]?.g.visible)){
   seen.add(p.id);
   let g=people.get(p.id);
   if(!g){g=hunterArt.create(p);people.set(p.id,g)}

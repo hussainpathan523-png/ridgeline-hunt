@@ -1,0 +1,23 @@
+#reservePanel{box-sizing:border-box;width:min(820px,96vw);height:fit-content;max-height:90dvh;overflow:auto;color:#fff7e6;border:1px solid #57766c;border-radius:16px;background:linear-gradient(130deg,#172f2c,#0b1719);padding:clamp(13px,3vw,28px);font:15px/1.45 system-ui}
+#reservePanel::backdrop{background:#031211aa;backdrop-filter:blur(5px)}
+#reservePanel header,#reservePanel nav,#stalls section div{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+#reservePanel header{justify-content:space-between}
+#reservePanel h2,#reservePanel h3{margin:6px 0 12px}
+#reservePanel h2{font:700 25px Georgia}
+#reservePanel small,#stalls b{color:#ffc36e}
+#reservePanel p{color:#c6dad3;line-height:1.58;margin:10px 0}
+#reservePanel nav{padding:6px 0 16px}
+#reservePanel button{width:auto;padding:9px 13px;font-size:13px}
+#reservePanel section{padding:16px;border:1px solid #a5cab12e;border-radius:9px;background:#bce9bb08;margin-bottom:12px}
+#stalls{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,218px),1fr));gap:9px}
+#stalls button{padding:6px 8px;font-size:12px}
+#stalls progress{accent-color:#6ed3a3;width:100%;height:9px;margin-bottom:10px}
+#zoneView:not([hidden]){display:grid;grid-template-columns:1.45fr 1fr;gap:20px}
+#zoneMap{position:static;inset:auto;display:block;width:100%;height:auto;aspect-ratio:1;border-radius:9px}
+#fieldStrip{position:absolute;left:15px;top:82px;display:flex;flex-direction:column;align-items:flex-start;gap:4px}
+#hud #trailKey{padding:7px 10px;color:#ffcf86;background:#112723ed}
+#heat:not(:empty){padding:6px;color:#ffc2ac;background:#541f1cef;border-left:3px solid #f56c51}
+@media(max-width:610px){#zoneView:not([hidden]){display:block}#reservePanel button{padding:7px;font-size:12px}}
+@media(max-height:560px),(pointer:coarse){#fieldStrip{left:7px;top:59px;flex-direction:row;font-size:9px}#hud #trailKey{padding:5px;font-size:10px}}
+#reservePanel,#reservePanel *{touch-action:pan-y}#reservePanel{overscroll-behavior:contain}#reservePanel button:disabled{opacity:.45}#reservePanel header small{letter-spacing:1px}
+.youngTag{position:absolute;transform:translate(-50%,-100%);padding:3px 7px;border-radius:4px;background:#142c27cf;color:#beffd6;letter-spacing:.3px;font:600 11px monospace;white-space:nowrap;pointer-events:none}

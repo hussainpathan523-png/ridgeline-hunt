@@ -99,18 +99,20 @@ function vehicleModel(c,i){
  bundle(g);bundle(wheel);g.visible=false;
  return {g,wheels,wheel,lights,body,ready:false}
 }
-const models=rigs.map(vehicleModel);
+const models=rigs.slice(0,3).map(vehicleModel);
 function renderFleet(dt){
  let p=selfP();
  for(let v of fleet){
-  let c=rigs[v.id],model=models[v.id],{g,wheels,wheel,body}=model;
+  let c=rigs[v.id];
+  if(v.off||dist(v,p)>450){if(models[v.id])models[v.id].g.visible=false;continue}
+  let model=models[v.id]??=c.boat?skiff(c):vehicleModel(c,c.type),{g,wheels,wheel,body}=model;
   g.visible=playing&&dist(v,p)<450;
   if(!g.visible){model.ready=false;continue}
   let k=role==='guest'&&model.ready&&dist(g.position,v)<10?1-Math.exp(-dt*18):1;
   let forward=role==='guest'?min(.09,max(0,time-lastRigPacket))*v.v:0;
   g.position.lerp(V(v.x-sin(v.yaw)*forward,v.y+v.spring,v.z-cos(v.yaw)*forward),k);
   g.rotation.set(mix(g.rotation.x-(model.dive||0),v.pitch,k),g.rotation.y+wrapped(v.yaw-g.rotation.y)*k,mix(g.rotation.z,v.roll,k),'YXZ');
-  model.ready=true;body.color.set(v.hp?[0x778151,0xe04723,0xe49a24][v.id]:0x292929);
+  model.ready=true;body.color.set(v.hp?[0x778151,0xe04723,0xe49a24,0x247779][c.type]:0x292929);
   cockpit.animate(model,v,p,dt);
   for(let lamp of model.lights)lamp.intensity=v.seats[0]?145:0;
   for(let {pivot,tire,side,end} of wheels){

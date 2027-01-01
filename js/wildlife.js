@@ -234,7 +234,7 @@ const wildlife=(()=>{
   if(!r){r=create(s,a.grade);r.grade=a.grade;r.phase=a.id*2.46;live.set(id,r)}
   const {b,bones:o,m}=r,dt=clamp(time-r.last,0,.12),dead=a.state==='down',
     speed=dead?0:a.speed||0,run=clamp((speed-2)/3),charge=a.state==='charge',attack=a.state==='attack',warn=a.state==='warn'||a.state==='windup';
-  r.stamp=stamp;r.last=time;m.visible=true;m.castShadow=d<[25,46,62][quality];
+  m.scale.setScalar(s.h*(a.size||1));r.stamp=stamp;r.last=time;m.visible=true;m.castShadow=d<[25,46,62][quality];
   r.phase+=dt*(speed>.02?min(23,4.8+speed*1.59/s.h):0);
   r.pace=mix(r.pace,min(1,speed*.64),clamp(dt*12));r.feed=mix(r.feed,!speed&&['graze','eat'].includes(a.state)?1:0,clamp(dt*3.2));
   // Blend network steps without changing the host's hit tests.

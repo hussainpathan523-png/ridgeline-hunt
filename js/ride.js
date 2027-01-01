@@ -8,7 +8,7 @@ function engineAudio(){
  if(!motorSound)return;
  let {gain,filter,notes}=motorSound;
  gain.gain.setTargetAtTime(v?.095/(1+dist(v,p)*.14):0,t,.08);
- if(v){let rev=abs(v.v)/rigs[v.id].max,base=[38,72,48][v.id]*(1+rev*2.3+.014*sin(time*26));
+ if(v){let rev=abs(v.v)/rigs[v.id].max,base=[38,72,48,55][rigs[v.id].type]*(1+rev*2.3+.014*sin(time*26));
  notes.forEach((o,i)=>o.frequency.setTargetAtTime(base*(i?2.013:1),t,.055));filter.frequency.setTargetAtTime(240+rev*560,t,.055)}
 }
 function roar(x,z){
@@ -25,7 +25,7 @@ dustPoints.frustumCulled=false;scene.add(dustPoints);
 function motes(dt){
  function puff(x,z){
  let a=dustPool[dustIndex++%dustCount];Object.assign(a,{x:x+random()-.5,z:z+random()-.5,y:ground(x,z)+.19,life:1,v:.47+random()*.65})}
- for(let v of fleet)if(v.onGround&&abs(v.v)>3&&dist(v,selfP())<120){
+ for(let v of fleet)if(!v.off&&v.y>0&&v.onGround&&abs(v.v)>3&&dist(v,selfP())<120){
   let c=rigs[v.id];for(let s of c.track?[-1,1]:[0]){let a=rigPoint(v,s*c.track,c.base);puff(a.x,a.z)}}
  for(let a of animals)if(a.onGround&&(a.state==='charge'||a.state==='warn')&&dist(a,selfP())<120)puff(a.x,a.z);
  dustPool.forEach((a,i)=>{dustAge[i]=max(0,a.life-=dt*1.25);if(a.life<=0)return;

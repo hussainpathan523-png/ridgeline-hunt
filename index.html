@@ -88,6 +88,7 @@ i{display:block;width:145px;height:5px;margin:6px 0;background:#121e21ae}i div{h
 </article></div>
 <div id="shade" hidden></div>
 <div id="hud" hidden>
+<div id="fieldStrip"><button id="trailKey">Stable / Map</button><span id="heat"></span></div>
 <div id="packQuick" hidden><button id="wrapKey"></button><button id="medKey"></button></div><aside id="firstHunt" hidden><div id="questLabel"></div><div id="questName"></div><div id="questTip"></div><div id="questBar"><div></div></div></aside>
 <div id="guidePin" hidden></div><div id="drawGauge" hidden><div></div><span></span></div>
 <button id="legendHint" hidden></button><div id="cursorHint" hidden style="position:absolute;left:50%;top:65%;transform:translateX(-50%);padding:10px 15px;border:1px solid #ffbd6a77;border-radius:5px;background:#102020e8;color:#ffcd81;text-align:center;pointer-events:none">Cursor free · Click game to resume</div>
@@ -153,6 +154,15 @@ i{display:block;width:145px;height:5px;margin:6px 0;background:#121e21ae}i div{h
  <footer><span>Base rewards · Bank trophies at camp to claim XP and points.</span><button id="lgScores">View scores</button></footer>
 </dialog>
 <script src="./js/legends.js"></script>
+<link rel="stylesheet" href="./field.css">
+<dialog id="reservePanel">
+<header><div><small>NORTH RANGE &nbsp; / &nbsp; FIELD GUIDE</small><h2>Reserve log</h2></div><button id="reserveClose">Close ×</button></header>
+<nav><button id="stableTab">Pets & traps</button><button id="zoneTab">Patrol map</button><button id="shopJump">Supplies ↗</button></nav>
+<div id="zoneView" hidden><canvas id="zoneMap" width="500" height="500"></canvas><div><h3>Patrol territories</h3><p>Red circles move with patrols. Hunting inside one may trigger a pursuit. Each ranger you take down increases the response, up to five stars.</p><p>Stay out of sight and away from pursuit for 38 seconds or reach camp to lose them.</p><p>⚪ You<br>🟨 Camp and land vehicles<br>🟦 River skiffs<br>🟢 Your trap</p><small>North ↑ &nbsp; • &nbsp; 400 m grid</small></div></div>
+<div id="stableView"><section><small id="petStock"></small><h3 id="trailInfo"></h3><button id="deploy" class="gold"></button> <button id="abandon">Remove</button></section>
+<h2 id="capacity"></h2><div id="stalls"></div>
+<p>Pets arrive fed. They grow in 20 minutes and join hunts outside camp. Choose Stay to keep an adult here. One feed adds 30 minutes. Hunger drains health over 10 minutes, then revival takes 15 minutes. Timers continue offline.</p></div></dialog>
+<script src="./js/waterways.js"></script><script src="./js/patrol.js"></script><script src="./js/reserve.js"></script>
 <script>loadHighland();frame()</script>
 <script type="module">
 window.openMqttRoom=async function(s,roomCode){

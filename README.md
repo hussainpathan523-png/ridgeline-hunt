@@ -1,3 +1,29 @@
+# Ridgeline • Phase 4 • River patrol
+
+Extract the full ZIP into your GitHub Pages publishing folder. The index.html file, CSS files, .nojekyll, js and assets belong at the same level. Refresh all devices and open a fresh room. Phase 3 Firestore rules still work. Use one signed-in session per profile.
+
+## Getting around
+
+Use E to enter or leave. The jeep, buggy and bike can ford the river. They slow in deep water. Three-seat skiffs wait along the river. Use forward and steer, or turn at low speed and back away from the shore. A fresh ride appears after 10 seconds at a launch point or camp when its supply runs out. Abandoned vehicles can return or be recycled.
+
+F now harvests even inside camp. Those trophies bank immediately. M still opens the menu.
+
+## Patrols
+
+Open P or tap Stable / Map, then Patrol map. Red circles show moving patrol territories. A hit on wildlife in a red zone has a 47% chance to alert patrols, checked once per target per hunter. Rangers pursue in vehicles, dismount, shoot and can capture a wounded hunter. Fighting them increases the response up to five stars. Get back to camp or keep out of their sight and range for 38 seconds. The friendly trail hunter in Supplies is still available.
+
+## Pets
+
+1. Open B → Supplies. A 500-coin folding trap has two uses. Bait costs 150 per use. Feed costs 50 per ration.
+2. Look for a Young label by an adult. Normal, rare and epic young qualify. Stand within 28 m on dry ground outside camp, on foot. Open P and choose Set trap.
+3. Open P beside the cage, choose Add bait, then back away at least 9 m and wait for the youngster to enter. Your active cage appears in green on the map.
+4. Come within 5 m, open P and choose Send to stable. Collect before leaving the room. A deployed trap and its bait are spent even if abandoned.
+5. Visit the stalls 12 m south of camp centre. Five pets fit. Use P to feed, keep adults at home, send them hunting again or confirm a release. Adults follow on foot and help with marked wildlife and threats. Young and pets are protected from player shots.
+
+Pets arrive with 30 minutes of food. Growth takes 20 minutes. Each feed adds 30 minutes. When food runs out, health drains for 10 minutes. After starvation, revival takes 15 minutes and includes five minutes of recovery food. Timers run offline. Pet ownership and supplies use the existing guest or signed-in save. A guest save stays in the current browser. Wait for cloud sync before switching devices.
+
+## Earlier releases
+
 # Ridgeline • Phase 3 • Legendary hunts
 
 Extract the ZIP and upload its contents to your existing GitHub Pages root. Keep index.html, .nojekyll, the CSS files, js and assets together. No Firestore rules changes are needed from Phase 2. Refresh all devices and start a new multiplayer room after updating.
@@ -27,7 +53,7 @@ Upload all extracted files and folders together. Keep index.html in the publishe
 
 ## First hunt
 
-The right-side tracker points to a nearby deer. Down or tranquilize a deer yourself for 20 coins, harvest your own deer for 20, and carry its tag back to camp for 30 plus the 30 completion bonus. Normal harvest rewards, contract XP and trophy points still apply. Use F outside camp within 4.8 m to harvest and T while standing still to return. Mobile players can use Harvest and Camp.
+The right-side tracker points to a nearby deer. Down or tranquilize a deer yourself for 20 coins, harvest your own deer for 20, and carry its tag back to camp for 30 plus the 30 completion bonus. Normal harvest rewards, contract XP and trophy points still apply. Use F within 4.8 m to harvest and T while standing still to return. Mobile players can use Harvest and Camp.
 
 If you lose the tag or leave before banking, hunt another deer. Previously earned steps do not pay twice. Existing players also get this new mission once per save. The profile stores progress as book.firstHunt. Guest saves are local. A signed-in profile syncs through the same Firestore transaction as the market. Check the journal summary in the lobby for total bonus coins earned.
 
@@ -50,7 +76,7 @@ Deploy the extracted contents together at the same GitHub Pages path as your exi
 - Sign in with the same Google account and wait for Cloud synced before hunting. Guest saves stay in the same browser and origin. Avoid concurrent sessions and tabs for a single account.
 - B opens the weapon market. Select the price twice to confirm a purchase. Equipping a model sets its weapon class as primary, immediately on foot at camp or on your next return. An equipped model applies only to its weapon class. Remove restores the standard finish and power. Original weapons remain available.
 - J opens the journal. Search any of the 117 species or filter by rank. Numbers show base rewards. Each fresh animal harvest immediately pays coins, even if you later die. Dropped tags and recovered arrows never award extra coins. Bank trophies for points and XP. Older trophies and XP stay intact. Coins start with new harvests.
-- M opens the field menu, Tab shows standings, F harvests or recovers loot outside camp. On touch devices tap the coin balance for the market and use the Journal tab.
+- M opens the field menu, Tab shows standings, F harvests or recovers loot anywhere. On touch devices tap the coin balance for the market and use the Journal tab.
 - The book.market field saves balance, owned model IDs and active selection. The new game ignores this entry when counting trophies. Older builds cannot display the new inventory correctly. Client-generated stats and inventory are for casual play only. This build has no real-money purchases.
 
 

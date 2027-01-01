@@ -51,7 +51,7 @@ const lessons=(()=>{
    tracked=target?.id;
    if(target)marker(p,target,false);
    title=harvest?'Harvest your deer':stage?'Hunt another deer':'Hunt a deer';
-   hint=mounted(p)?'Exit the vehicle to hunt':harvest?(safe(p)?'Step outside camp':(touch?'Tap Harvest':'F · Harvest')+' within 4.8 m'):(target?(touch?'Aim, then fire':p.kit===3?'Hold, draw and release':'Right aim · Left fire'):'Look near the forest edge');
+   hint=mounted(p)?'Exit the vehicle to hunt':harvest?((touch?'Tap Harvest':'F · Harvest')+' within 4.8 m'):(target?(touch?'Aim, then fire':p.kit===3?'Hold, draw and release':'Right aim · Left fire'):'Look near the forest edge');
    if(!mounted(p)&&stage<(harvest?2:1))hint+=' · +20'
   }
   $('questLabel').textContent=time<until?'+'+lastGain+' COINS  /  '+paid+' OF 100':'FIRST HUNT  /  '+paid+' OF 100';

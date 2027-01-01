@@ -51,11 +51,11 @@ const journal=(()=>{
   if(v.order){
    const item=support.items.find(s=>s.id===v.order);
    if(item&&bag.balance>=item.price&&(!item.contract||!bag.partner)){
-    bag.balance-=item.price;bag[item.id]=(bag[item.id]||0)+1
+    bag.balance-=item.price;bag[item.id]=(bag[item.id]||0)+(item.uses||1)
    }
   }
   if(v.used)for(const id of ['wrap','med'])bag[id]=Math.max(0,(bag[id]||0)-(v.used[id]||0));
-  if(v.legend){
+  if(v.care){reserve.apply(bag,v.care)}else if(v.legend){
    const record=d.book.legends??={seen:[],target:-1};
    if(v.legend.seen!==undefined&&!record.seen.includes(v.legend.seen))record.seen.push(v.legend.seen);
    if(v.legend.target!==undefined)record.target=v.legend.target;
@@ -179,5 +179,5 @@ const journal=(()=>{
    else pendingKit=kit
   }
  }
- return {begin,track,order:order=>change({...blank(),order}),legends:()=>legendData,logLegend:legend=>change({...blank(),legend}),stage:()=>lesson,refresh:()=>display(true),choose,bag:()=>inventory,records:()=>trophies(current())}
+ return {begin,track,care:care=>change({...blank(),care}),order:order=>change({...blank(),order}),legends:()=>legendData,logLegend:legend=>change({...blank(),legend}),stage:()=>lesson,refresh:()=>display(true),choose,bag:()=>inventory,records:()=>trophies(current())}
 })();
