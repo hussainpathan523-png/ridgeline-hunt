@@ -82,7 +82,7 @@ function show(which){
  panel=which;document.exitPointerLock?.();clearInput();$('pad').hidden=true;
  let p=selfP(),el=$('panel');el.hidden=false;
  el.innerHTML='<h3>'+ (which==='scores'?'Live standings':'Field guide')+' &nbsp; / &nbsp; '+(roomCode?'Room '+roomCode:'Solo')+'</h3>'+
- (which==='scores'?'<div id="list"></div>':'<p>WASD move · Shift sprint · C crouch · Z prone · Space jump<br>Left fire · Right aim<br>Bow: hold fire to draw, release to shoot · Wheel 4× / 8× · R reload<br>Esc frees the cursor · Click the game to resume<br>E enter / exit vehicle · WASD drive<br>1–4 weapons · F harvest · T return · Tab scores<br>J field journal · B market · H bandage · N medicine<br>P pets, traps and patrol map<br>L legendary board · Approach the posters beside the campfire to choose a territory</p><p>Stay still for 3 seconds to return. Damage interrupts travel. Tags bank on arrival. Live capture earns 50% extra. Pine forest · deer and wolves. Western grasslands · lions, bison and elephants. Marsh · hippos and crocodiles. Northern alpine · ibex and sheep. Snow belt above 145 m · polar bears. Beyond 1,140 m look for ancient and legendary tracks.</p><label for="density">Graphics · vegetation and reflections</label><select id="density">'+qualityOptions+'</select><label>Look sensitivity</label><input id="sens" type="range" min=".25" max="3" step=".05" value="'+sensitivity+'">'+(touch?'<button id="gyro">Gyroscope '+(gyro?'on':'off')+'</button>':''))+
+ (which==='scores'?'<div id="list"></div>':'<p>WASD move · Shift sprint · C crouch · Z prone · Space jump<br>Left fire · Right aim<br>Bow: hold fire to draw, release to shoot · Wheel 4× / 8× · R reload<br>Esc frees the cursor · Click the game to resume<br>E enter / exit vehicle · WASD drive<br>1–4 weapons · F harvest · T return · Tab scores<br>J field journal · B market · H bandage · N medicine<br>P pets, traps and patrol map<br>L legendary board · Approach the posters beside the campfire to choose a territory</p><p>Stay still for 3 seconds to return. Damage interrupts travel. Tags bank on arrival. Live capture earns 50% extra. Pine forest · deer and wolves. Western grasslands · lions, bison and elephants. Marsh · hippos and crocodiles. Northern alpine · ibex and sheep. Snow belt above 145 m · polar bears. Beyond 1,140 m look for ancient and legendary tracks.</p><p id="frameMeter">Measuring frame rate…</p><label for="density">Graphics · vegetation and reflections</label><select id="density">'+qualityOptions+'</select><label>Look sensitivity</label><input id="sens" type="range" min=".25" max="3" step=".05" value="'+sensitivity+'">'+(touch?'<button id="gyro">Gyroscope '+(gyro?'on':'off')+'</button>':''))+
  (safe(p)&&!mounted(p)?'<label>Camp armory</label><select id="armory">'+$('kit').innerHTML+'</select>':'')+ '<div class="row"><button onclick="window.lodge.open(&quot;journal&quot;)">J · Journal</button><button onclick="window.lodge.open(&quot;market&quot;)">B · Market</button></div><button class="gold" id="back">Resume hunt</button><button id="disconnect" style="color:#ffbc9d">Exit to main menu</button>';
  $('disconnect').onclick=()=>{
   const exit=$('disconnect');
@@ -205,12 +205,12 @@ let nextUI=0;
 function hud(p){
  if(time<nextUI)return;nextUI=time+.092;
  let nearby=nearest(p),h=ground(p.x,p.z),heading=((-(p.yaw+(mounted(p)?fleet[p.ride].yaw:0))*180/pi%360)+360)%360,dir=['N','NE','E','SE','S','SW','W','NW','N'][Math.round(heading/45)],target=null,best=150,track=null,range=130;
- for(let a of animals){let d=dist(a,p);if(d<range){track=a;range=d}
- if(d<best&&abs(wrapped(bearing(p,a)-p.yaw-pi))<max(.022,species[a.s].h/d)&&sight(p,a)){target=a;best=d}}
+ for(let a of animals.concat(reserve.wild())){let d=dist(a,p);if(d<range){track=a;range=d}
+ if(d<best&&abs(wrapped(bearing(p,a)-p.yaw-pi))<max(.022,species[a.s].h*(a.size||1)/d)&&sight(p,a)){target=a;best=d}}
  let arrow=a=>['↑','↗','→','↘','↓','↙','←','↖'][((Math.round(-wrapped(a-p.yaw-(mounted(p)?fleet[p.ride].yaw:0)-pi)*4/pi)%8)+8)%8];
  $('top').innerHTML=(roomCode?'ROOM '+roomCode+' · ':'')+(safe(p)?'SAFE CAMP':h>=145?'Snow belt':biome(p.x,p.z,h))+'<br><b>'+(safe(p)?'PvP off':p.grace?'Grace '+Math.ceil(p.grace)+'s':role==='solo'?'Solo':'PvP active')+'</b><br>'+p.tags.length+' tags · '+p.bank+' pts';
  $('compass').innerHTML='· ┊ '+dir+' '+Math.round(heading)+'° ┊ ·<br>Wind '+arrow(wind)+' &nbsp; '+(track?'Tracks '+arrow(bearing(p,track))+' '+Math.ceil(range)+'m':'');
- $('scan').textContent=target?species[target.s].name+' · '+Math.ceil(best)+' m'+(target.state==='down'?' · DOWN':target.state==='charge'?' · CHARGING':''):'';
+ $('scan').textContent=target?(target.youngWild?'Young ':'')+species[target.s].name+' · '+Math.ceil(best)+' m'+(target.state==='down'?' · DOWN':target.state==='charge'?' · CHARGING':''):'';
  $('health').textContent=Math.ceil(p.hp)+' HP · '+(p.prone?'PRONE':p.crouch?'STEALTH':p.sprint?'SPRINT':h<-1?'SWIM':Math.round(radius(p))+' m '+arrow(bearing(p,{x:0,z:0})));
  $('life').style.width=p.hp+'%';$('energy').style.width=stamina+'%';
  $('ammo').innerHTML=(catalog[activeFinish(p.kit)]?.name||weapons[p.kit][0])+'<br>'+(p.reload?'Reloading…':p.kit===6?'Melee':'<strong>'+p.ammo[p.kit]+'</strong> / '+weapons[p.kit][1])+(ads&&p.kit===0?' · '+zoom+'×':'');
@@ -233,10 +233,15 @@ function draw(dt){
  others(dt);render.autoClear=false;render.clear();render.render(scene,cam);combatHUD.drawHits(playing?p:null);if(playing&&!mounted(p))drawGun(p,dt)}
 $('status').textContent='Host or join before entering for multiplayer';
 let previousHP=100;
-let visualDelta=1/60;
+let visualDelta=1/60,frames=0,stampFPS=0,lastFPS=0;
 function frame(){
  requestAnimationFrame(frame);visualDelta=min(.5,clock.getDelta());let dt=min(.1,visualDelta);time+=dt;
  if(playing&&!document.hidden){
+  let ms=performance.now();
+  if(ms-stampFPS>1800||!stampFPS){stampFPS=ms;frames=0}
+  if(++frames&&ms-stampFPS>=1000){lastFPS=Math.round((frames-1)*1000/(ms-stampFPS));frames=1;stampFPS=ms;
+   const meter=$('frameMeter');if(meter)meter.textContent=lastFPS+' FPS · '+render.domElement.width+' × '+render.domElement.height
+  }
  movePlayer(dt);archery.tick(selfP(),dt);if(role!=='guest')simulate(dt,visualDelta);sync(dt);journal.track();renderFleet(dt);rideCamera(dt);bossDraw(dt);
  if(shake>0){shake=max(0,shake-dt);cam.rotation.x+=sin(time*55)*shake*.076;cam.rotation.z+=cos(time*47)*shake*.045}
  engineAudio();motes(dt);hud(selfP());let hp=selfP().hp;

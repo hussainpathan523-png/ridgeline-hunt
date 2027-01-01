@@ -276,7 +276,7 @@ const wildlife=(()=>{
  // Return joint centers in world coordinates. On the host, distant guests' animals
  // may never have been rendered, so reconstruct the pose without allocating a mesh.
  function vitals(a){
-  const b=shapes[a.s],h=species[a.s].h,r=live.get(a.id),origin=V(a.x,a.y,a.z);
+  const b=shapes[a.s],h=species[a.s].h*(a.size||1),r=live.get(a.id),origin=V(a.x,a.y,a.z);
   let head,heart;
   if(r&&r.s.id===a.s&&r.m.visible&&time-r.last<.16){
    const skull=r.bones[r.b.head],chest=r.bones[r.b.spine];

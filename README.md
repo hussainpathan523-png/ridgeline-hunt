@@ -1,10 +1,25 @@
+# Ridgeline • Phase 5 • Wildlife and shorelines
+
+Upload the extracted contents into your existing Pages folder. Refresh all clients and host a new room with this version. Keep your existing Firestore rules. The profile format is unchanged.
+
+## Wildlife
+
+- Harvest a wild youngster with F for one coin. Young animals do not award adult trophies, XP, points or mission credit. Trapping is still available. Captured animals and owned pets are protected.
+- Crouch with C or go prone with Z. Undetected hunters on foot can approach to about 20 m or 15 m respectively. Sprinting, firing, provoking a herd and an ongoing chase change how animals react.
+- Nearby defensive herbivores of the same species respond together within 48 m. They can also fight back against predators. Predators can attack rival species but spare their own pack. Legendary animals stay out of these fights.
+- Animals steer around obstacles and push apart when crowded. Habitat boundaries, steep terrain, water and camp safety still limit pursuit.
+
+## Performance
+
+M shows the frame rate and internal rendering resolution. Grass and scenery are indexed by region. Terrain tiles use the original positions, normals, colours and texture coordinates. The game skips terrain outside the camera view, unused instance uploads and redundant idle movement checks. Existing graphics presets and draw distances remain available.
+
 # Ridgeline • Phase 4 • River patrol
 
 Extract the full ZIP into your GitHub Pages publishing folder. The index.html file, CSS files, .nojekyll, js and assets belong at the same level. Refresh all devices and open a fresh room. Phase 3 Firestore rules still work. Use one signed-in session per profile.
 
 ## Getting around
 
-Use E to enter or leave. The jeep, buggy and bike can ford the river. They slow in deep water. Three-seat skiffs wait along the river. Use forward and steer, or turn at low speed and back away from the shore. A fresh ride appears after 10 seconds at a launch point or camp when its supply runs out. Abandoned vehicles can return or be recycled.
+Use E to enter or leave. The jeep, buggy and bike can drive along the shallows. Deeper water stops them without impact damage. Back up or turn along the shore. Use a boat to cross. Three-seat skiffs wait along the river. Use forward and steer, or turn at low speed and back away from the shore. A fresh ride appears after 10 seconds at a launch point or camp when its supply runs out. Abandoned vehicles can return or be recycled.
 
 F now harvests even inside camp. Those trophies bank immediately. M still opens the menu.
 
@@ -18,7 +33,7 @@ Open P or tap Stable / Map, then Patrol map. Red circles show moving patrol terr
 2. Look for a Young label by an adult. Normal, rare and epic young qualify. Stand within 28 m on dry ground outside camp, on foot. Open P and choose Set trap.
 3. Open P beside the cage, choose Add bait, then back away at least 9 m and wait for the youngster to enter. Your active cage appears in green on the map.
 4. Come within 5 m, open P and choose Send to stable. Collect before leaving the room. A deployed trap and its bait are spent even if abandoned.
-5. Visit the stalls 12 m south of camp centre. Five pets fit. Use P to feed, keep adults at home, send them hunting again or confirm a release. Adults follow on foot and help with marked wildlife and threats. Young and pets are protected from player shots.
+5. Visit the stalls 12 m south of camp centre. Five pets fit. Use P to feed, keep adults at home, send them hunting again or confirm a release. Adults follow on foot and help with marked wildlife and threats. Captured young and pets are protected from player shots.
 
 Pets arrive with 30 minutes of food. Growth takes 20 minutes. Each feed adds 30 minutes. When food runs out, health drains for 10 minutes. After starvation, revival takes 15 minutes and includes five minutes of recovery food. Timers run offline. Pet ownership and supplies use the existing guest or signed-in save. A guest save stays in the current browser. Wait for cloud sync before switching devices.
 

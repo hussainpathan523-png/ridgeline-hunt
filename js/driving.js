@@ -45,7 +45,7 @@ function ramRig(v,damage){
 function advanceRig(v,dt){
  let c=rigs[v.id],p=players[v.seats[0]];
  if(v.repair){v.repair-=dt;if(v.repair<=0)returnRig(v);return}
- if(!p&&v.fresh)return;
+ if(!p&&(v.fresh||!v.v&&v.onGround&&dist(v,c)<.01&&!v.springV))return;
  if(!p){v.idle+=dt;if(v.idle>90&&dist(v,c)>6&&!active().some(a=>dist(a,v)<45)){returnRig(v);return}}
  let steer=p?.steering||0,gas=p?.throttle||0;
  v.steer=mix(v.steer,steer,1-Math.exp(-9*dt));
@@ -57,7 +57,8 @@ function advanceRig(v,dt){
   v.yaw-=v.steer*c.turn*(c.boat?max(.49,abs(v.v)/12>1?1:abs(v.v)/12):clamp(v.v/6,-1,1))*dt/(1+.025*abs(v.v))}
  let q=stepBody(v,-sin(v.yaw)*v.v,-cos(v.yaw)*v.v,dt,'car',c.track+(rigs[v.id].type===1?.35:.18),c.eye+.24);
  v.hitTimer=max(0,v.hitTimer-dt);
- if(q.hit){
+ if(q.shore){v.v=0;v.yaw-=v.steer*c.turn*dt*.65}
+ else if(q.hit){
   let impact=q.impact/dt;
   if(impact>8&&!v.hitTimer){
    v.hitTimer=.7;v.v*=-.27;ramRig(v,clamp(Math.round(impact*.55),5,20));
@@ -79,6 +80,7 @@ function advanceRig(v,dt){
 }
 function updateFleet(dt){supplyFleet(dt);let n=Math.ceil(dt/.016);for(let j=0;j<n;j++)for(let v of fleet)if(!v.off)advanceRig(v,dt/n)}
 function provoke(a,p){
+ if(species[a.s].defensive)ecology.rally(a,p);
  let s=species[a.s];if(!s.defensive){if(!s.t){a.away=bearing(p,a);a.panic=6;a.state='flee'}return}
  if(a.foe!==p.id){tell(p,s.name+' • charging!');animalCall(a)}
  a.foe=p.id;a.foeLife=p.deaths||0;a.state='charge';a.panic=0;a.warn=0;a.alert=max(175,dist(a,p)+30)
@@ -94,6 +96,7 @@ function defend(a,s,ps,dt){
   if(a.warn>0){a.speed=0;a.state='warn';return true}
   return false
  }
+ ecology.follow(a,foe);
  let v=mounted(foe)?fleet[foe.ride]:null,target=v||foe,d=dist(a,target),reach=s.h*.94+(v?1.55:.67),delta=wrapped(bearing(a,target)-a.yaw);
  a.alert=min(a.alert,max(175,d+30));a.state='charge';a.yaw+=clamp(delta,-dt*5,dt*5);
  let speed=clamp(s.v*1.84,13,s.t===2?31:21);a.speed=min(speed,max(0,(d-reach*.79)/dt))*max(0,cos(delta));

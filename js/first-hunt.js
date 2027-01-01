@@ -1,6 +1,6 @@
 const lessons=(()=>{
  const card=$('firstHunt'),pin=$('guidePin'),gauge=$('drawGauge'),payout=[0,20,40,100];
- const deer=a=>a.s<8;
+ const deer=a=>!a.youngWild&&a.s<8;
  let until=0,lastGain=0,tracked=null;
  function begin(){until=0;tracked=null;pin.hidden=card.hidden=gauge.hidden=true}
  function reward(from,to){lastGain=payout[to]-payout[from];until=time+(to===3?8:3)}

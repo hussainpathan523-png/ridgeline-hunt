@@ -21,3 +21,4 @@
 @media(max-height:560px),(pointer:coarse){#fieldStrip{left:7px;top:59px;flex-direction:row;font-size:9px}#hud #trailKey{padding:5px;font-size:10px}}
 #reservePanel,#reservePanel *{touch-action:pan-y}#reservePanel{overscroll-behavior:contain}#reservePanel button:disabled{opacity:.45}#reservePanel header small{letter-spacing:1px}
 .youngTag{position:absolute;transform:translate(-50%,-100%);padding:3px 7px;border-radius:4px;background:#142c27cf;color:#beffd6;letter-spacing:.3px;font:600 11px monospace;white-space:nowrap;pointer-events:none}
+@media(max-width:680px) and (max-height:560px){#hud #legendHint{top:83px;font-size:9px;padding:4px}#hud #notice{top:33%;max-width:55%}}

@@ -14,7 +14,7 @@ const patrol=(()=>{
   })
  }
  function spawn(x,z,zone,target){
-  let r={id:'warden'+(++next),guard:true,onGround:true,name:'Reserve patrol',kit:1,ride:-1,epoch:0,x,z,y:max(0,ground(x,z)),hp:110,zone,target,yaw:0,pitch:0,shot:0,cd:2,driving:true,angle:random()*tau};
+  let r={id:'warden'+(++next),guard:true,onGround:true,name:'Reserve patrol',kit:1,ride:-1,epoch:0,x,z,y:max(0,ground(x,z)),hp:110,zone,target,yaw:0,pitch:0,shot:0,cd:2,driving:ground(x,z)>=-.85,angle:random()*tau};
   guards.push(r);return r
  }
  function escalate(p){
@@ -29,7 +29,7 @@ const patrol=(()=>{
   a.checkedBy=p.id;
   if(Math.random()>.47)return;
   escalate(p);
-  for(let r of guards)if(r.zone===z&&!r.target){r.target=p.id;r.name='Ranger';r.driving=true}
+  for(let r of guards)if(r.zone===z&&!r.target){r.target=p.id;r.name='Ranger';r.driving=ground(r.x,r.z)>=-.85}
  }
  function strike(p,r,dmg){
   if(!guards.includes(r))return;
@@ -62,11 +62,16 @@ const patrol=(()=>{
    if(!chase&&r.target){r.remove=true;continue}
    let a=r.angle+day*.065,o=zones[r.zone],goal=chase?p:{x:o.x+140*sin(a),z:o.z+140*cos(a)};
    let d=dist(r,goal);if(chase&&r.driving&&d<34){r.driving=false;r.park={x:r.x,z:r.z,y:r.y,yaw:r.yaw}}
-   if(chase&&!r.driving&&d>86){r.driving=true;r.park=null}
+   if(chase&&!r.driving&&d>86&&ground(r.x,r.z)>=0){r.driving=true;r.park=null}
    let speed=chase?(r.driving?22:d>(p.hp<30?1:11)?5.7:0):min(16,d*2);
    r.yaw+=wrapped(bearing(r,goal)+pi-r.yaw)*min(1,dt*6);
    r.walking=speed>0;r.sprint=speed>5;
-   r.x-=sin(r.yaw)*speed*dt;r.z-=cos(r.yaw)*speed*dt;r.y=max(-.22,ground(r.x,r.z));
+   const nx=r.x-sin(r.yaw)*speed*dt,nz=r.z-cos(r.yaw)*speed*dt;
+   if(r.driving&&ground(nx,nz)<-.85){
+    if(chase){r.park={x:r.x,z:r.z,y:r.y,yaw:r.yaw};r.driving=false}
+    else{r.angle+=1.15;continue}
+   }
+   r.x=nx;r.z=nz;r.y=max(r.driving?-.22:-.85,ground(r.x,r.z));
    if(!chase)continue;
    r.cd-=dt;r.pitch=atan2(p.y-r.y,d);
    if(d<2.1&&!mounted(p)){p.heat=0;camp(p);tell(p,'Captured · returned to camp');continue}

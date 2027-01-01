@@ -18,8 +18,8 @@ function epicCombo(a,p,d){
 }
 function bossMind(a,s,ps,dt){
  let p=null,d=Infinity;
- for(let h of ps){let r=dist(h,a);if(!safe(h)&&r<d&&r<(a.focus===h.id?240:158)){p=h;d=r}}
- a.focus=p?.id||null;
+ for(let h of ps){let r=dist(h,a);if(!safe(h)&&r<d&&r<(a.focus===h.id?240:!mounted(h)&&h.prone?15:!mounted(h)&&h.crouch?20:158)){p=h;d=r}}
+ a.focus=p?.id||null;ecology.follow(a,p);
  if(!p){a.windup=0;a.state='walk';a.speed=s.v*.1;a.yaw+=dt*.22;return}
  if(!a.seen){a.seen=true;announce('Legend spotted • '+s.name)}
  a.yaw+=wrapped(bearing(a,p)-a.yaw)*min(1,dt*6);

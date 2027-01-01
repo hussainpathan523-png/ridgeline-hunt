@@ -86,7 +86,22 @@ for(let g of [sphere,cyl,cone,rock]){
  if(g===rock||g===sphere)for(let i=0;i<p.count;i++){let a=V().fromBufferAttribute(p,i).normalize();n.setXYZ(i,a.x,a.y,a.z)}
 }
 function piece(p,g,m,x,y,z,w,h,d,rx=0,ry=0,rz=0){let a=mesh(g,typeof m==='number'?std(m):m,p,x,y,z);a.scale.set(w,h,d);a.rotation.set(rx,ry,rz);return a}
-const dirt=std(0xffffff,{...bake('soil',625),vertexColors:true});mesh(land,dirt).castShadow=false;
+const dirt=std(0xffffff,{...bake('soil',625),vertexColors:true});// Submit only terrain tiles intersecting the view. Reuse the original vertex data and normals.
+const terrainTiles=[];
+for(let z=0;z<N;z+=50)for(let x=0;x<N;x+=50){
+ const geo=new T.BufferGeometry(),ix=new Uint32Array(50*50*6);
+ for(const [k,v] of Object.entries(land.attributes))geo.setAttribute(k,v);
+ let lo=Infinity,hi=-Infinity;
+ for(let j=0;j<=50;j++){
+  const start=((z+j)*N+x)*6;
+  if(j<50)ix.set(land.index.array.subarray(start,start+300),j*300);
+  for(let i=0;i<=50;i++){let y=heights[(z+j)*(N+1)+x+i];lo=min(lo,y);hi=max(hi,y)}
+ }
+ geo.setIndex(new T.BufferAttribute(ix,1));
+ geo.boundingBox=new T.Box3(V(x*8-2000,lo,z*8-2000),V(x*8-1600,hi,z*8-1600));
+ geo.boundingSphere=geo.boundingBox.getBoundingSphere(new T.Sphere());
+ const tile=mesh(geo,dirt);tile.castShadow=false;tile.matrixAutoUpdate=false;terrainTiles.push(tile)
+}
 // Mix rock faces, snow cover, river sand and grazing land by altitude.
 let terrainMaps=['snow','sand','rock','grass'].map((k,j)=>bake(k,1,k==="snow"||k==="sand"?256:1024));
 dirt.onBeforeCompile=s=>{
@@ -115,7 +130,13 @@ transformed.x+=${k}*max(position.y,0.)*sin(tick*1.8+instanceMatrix[3].x+instance
 sway(leaves,.025);
 const dummy=new T.Object3D;function instances(g,m,n,shadow=true){let o=new T.InstancedMesh(g,m,n);scene.add(o);o.count=0;o.castShadow=shadow;o.receiveShadow=true;o.frustumCulled=false;return o}
 function put(o,x,y,z,w,h,d,color,rx=0,ry=0,rz=0){if(o.count>=o.instanceMatrix.count)return;dummy.position.set(x,y,z);dummy.scale.set(w,h,d);dummy.rotation.set(rx,ry,rz);dummy.updateMatrix();if(color)o.setColorAt(o.count,color);o.setMatrixAt(o.count++,dummy.matrix)}
-function flush(o){o.instanceMatrix.needsUpdate=true;if(o.instanceColor)o.instanceColor.needsUpdate=true}
+function flush(o){
+ if(!o.count)return;
+ for(const a of [o.instanceMatrix,o.instanceColor])if(a){
+  if(o.count<a.count&&a.addUpdateRange){a.clearUpdateRanges();a.addUpdateRange(0,o.count*a.itemSize)}
+  a.needsUpdate=true
+ }
+}
 // Uneven boughs with darker needles below the crown
 // Radial sprays of needled branches, with cutout shadows
 function needleSpray(){
@@ -269,14 +290,24 @@ function bakeMeadow(){
   meadow.push({cx,cz,grass,fern});
  }}}
 bakeMeadow();
+const regions=new Map();
+for(const c of meadow){
+ const g=c.grass.parent;
+ if(!regions.has(g))regions.set(g,{cx:floor((c.cx+2000)/250)*250-1875,cz:floor((c.cz+2000)/250)*250-1875,cells:[]});
+ regions.get(g).cells.push(c)
+}
 function cullMeadow(x,z){
- for(let c of meadow){
+ for(const [group,region] of regions){
+  group.visible=abs(x-region.cx)<552&&abs(z-region.cz)<552;
+  if(!group.visible)continue;
+  for(let c of region.cells){
   // Conservative nearest point. A hidden cell always lies beyond the zero-alpha boundary.
   let dx=max(0,abs(x-c.cx)-sectorWidth*.5-5),dz=max(0,abs(z-c.cz)-sectorWidth*.5-5),d2=dx*dx+dz*dz;
   c.grass.visible=d2<421*421;
   c.grass.geometry=tileShapes[d2<107*107?1:0][quality];
   if(c.fern){c.fern.visible=d2<127*127;if(c.fern.visible&&typeof detailFerns==="function")detailFerns(c,d2)}
  }}
+}
 function setQuality(value){
  if(document.documentElement.dataset.reserve)lastX=1e5;quality=clamp(Number(value)|0,0,2);$('quality').value=quality;
  if($('density'))$('density').value=quality;
@@ -295,11 +326,30 @@ for(let side of [-1,1]){
  piece(scene,cyl,wood,side*8,11.63,-17,.18,3.4,.18);
  piece(scene,box,0xe6ac41,side*8,13.23,-17,.48,.21,.48);
  for(let n=0;n<2;n++)piece(scene,box,wood,side*9.75,10.59+n*.57,-17,3.55,.146,.15)}
+// Preserve batch insertion order with a compact bitset over nearby scenery.
+const propGrid=new Map(),marked=new Uint32Array(Math.ceil(props.length/32));
+props.forEach((p,i)=>{
+ const key=floor(p.x/100)*64+floor(p.z/100);
+ if(!propGrid.has(key))propGrid.set(key,[]);
+ propGrid.get(key).push(i)
+});
+function nearbyScenery(x,z){
+ const d=touch?250:390,out=[];
+ for(let i=floor((x-d)/100);i<=floor((x+d)/100);i++)for(let j=floor((z-d)/100);j<=floor((z+d)/100);j++){
+  const cell=propGrid.get(i*64+j);if(cell)for(const k of cell)marked[k>>>5]|=1<<(k&31)
+ }
+ for(let i=0;i<marked.length;i++){
+  let bits=marked[i];if(!bits)continue;
+  while(bits){out.push(props[i*32+31-Math.clz32(bits&-bits)]);bits&=bits-1}
+  marked[i]=0
+ }
+ return out
+}
 let lastX=1e5,lastZ=1e5,solid=[];
 function populate(X,Z){
  if(hypot(X-lastX,Z-lastZ)<14)return;lastX=X;lastZ=Z;solid=[];seed=77;
  let list=[trunk,pine,bush,rocks,...highland.batches];for(let o of list)o.count=0;
- for(let p of props){let {x,z,h,type,s,a}=p,r=(x-X)**2+(z-Z)**2;if(r>(touch?250:390)**2)continue;
+ for(let p of nearbyScenery(X,Z)){let {x,z,h,type,s,a}=p,r=(x-X)**2+(z-Z)**2;if(r>(touch?250:390)**2)continue;
  let H=6+s*11;
  if(type<.64){
  put(trunk,x,h+H*.35-.6,z,H*.019,H*.79,H*.019);if(r<5000)solid.push(p);if(replaceTree(p,H,r))continue;

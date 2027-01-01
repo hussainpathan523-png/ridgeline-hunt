@@ -82,7 +82,7 @@ const outpost=window.lodge=(()=>{
     let n=[0,1,2,3].reduce((sum,g)=>sum+(book[s.id+'_'+g]||0),0);
     return `<tr><td>${s.name}</td><td style="color:${rankColors[s.t]}">${ranks[s.t]}</td><td>${s.pts}</td><td>◉ ${s.coins}</td><td>${s.pts}</td><td>${n||'—'}</td></tr>`
    }).join('')+'</tbody></table>';
-   $('shopHelp').textContent='Coins on harvest. Base XP and points at camp. Coats, live captures and carried tags raise the payout.';
+   $('shopHelp').textContent='Wild young give 1 coin only. Adult XP and points bank at camp. Coats, live captures and carried tags raise the payout.';
    if(!rows.length)goods.innerHTML=''
   }
   if(!goods.innerHTML)goods.textContent='No matches. Try another rank or name.'

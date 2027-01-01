@@ -61,11 +61,12 @@ const reserve=(()=>{
   const ps=active(),moms=new Map();
   for(let a of animals)if(a.state!=='down'&&species[a.s].t<3&&(a.id===3||a.id%4===0)){
    moms.set(a.id,a);
-   if(!a.young){a.young=true;babies.push({id:-1000-a.id,mom:a.id,s:a.s,x:a.x+1.6,y:a.y,z:a.z,yaw:a.yaw,state:'graze',size:.43})}
+   if(!a.young){a.young=true;babies.push({id:-1000-a.id,mom:a.id,youngWild:true,hp:max(1,Math.round(species[a.s].hp*.18)),grade:0,age:0,cool:0,s:a.s,x:a.x+1.6,y:a.y,z:a.z,yaw:a.yaw,state:'graze',size:.43})}
   }
   babies=babies.filter(b=>moms.has(b.mom)||ps.some(p=>p.cage?.target===b.id)||ps.some(p=>dist(p,b)<65));
   for(let b of babies){
    const m=moms.get(b.mom),keeper=ps.find(p=>p.cage?.target===b.id),owner=keeper?.cage.phase===1?keeper:null;
+   if(b.fleeUntil>day){walk(b,{x:b.x+sin(b.away)*4,z:b.z+cos(b.away)*4},species[b.s].v*.8,dt);continue}
    if(keeper&&!owner&&dist(keeper.cage,b)>27){walk(b,keeper.cage,3,dt);continue}
    if(owner){
     const c=owner.cage;
@@ -74,6 +75,16 @@ const reserve=(()=>{
    }else if(m)walk(b,{x:m.x+1.75*cos(m.yaw),z:m.z-1.75*sin(m.yaw)},max(4,m.speed+1),dt)
   }
   babies=babies.filter(b=>!b.trapped)
+ }
+ function scare(a,p){
+  a.fleeUntil=day+2;a.away=bearing(p,a);
+  const mom=animals.find(b=>b.id===a.mom&&b.state!=='down');
+  if(mom)provoke(mom,p)
+ }
+ function fallen(a){
+  babies=babies.filter(b=>b!==a);
+  for(const p of active())if(p.cage?.target===a.id){p.cage=null;tell(p,'Trap cleared · target down')}
+  Object.assign(a,motion(a.y));animals.push(a)
  }
  function companions(p,dt){
   if(safe(p)||mounted(p))return;
@@ -222,6 +233,6 @@ const reserve=(()=>{
  }
  function reset(){patrol.reset();loans.clear();babies=[];sent='';retry=0;awaiting=null}
  function hide(){crate.visible=false;wakes(1,null);patrol.draw({x:1e6,z:1e6});if(dlg.open)dlg.close();reset()}
- return {reset,hide,hud,radar,open,close,action,draw,step,apply,state,units:patrol.units,report:patrol.report,strike:patrol.strike,
+ return {wild:()=>babies,scare,fallen,reset,hide,hud,radar,open,close,action,draw,step,apply,state,units:patrol.units,report:patrol.report,strike:patrol.strike,
  packet:p=>({...patrol.packet(p),babies:babies.filter(b=>dist(b,p)<155)}),receive:d=>{if(d){babies=d.babies;patrol.receive(d)}}}
 })();

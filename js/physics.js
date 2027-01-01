@@ -81,6 +81,14 @@ function stepBody(e,vx,vz,dt,kind,r,h){
  }
  let q=resolveWorld(e,x,z,r,h,car);x=clamp(q.x,-1995,1995);z=clamp(q.z,-1995,1995);
  let b=ground(x,z);
+ if(car&&!rigs[e.id].boat&&b<-.85&&b<ground(e.x,e.z)){
+  // Project travel along the bank. The depth stop isn't a crash.
+  const n=getTerrainNormal(x,z),k=n.x*n.x+n.z*n.z;
+  const dot=k?min(0,((x-e.x)*n.x+(z-e.z)*n.z)/k):0;
+  x-=n.x*dot;z-=n.z*dot;
+  if(ground(x,z)<-.85){x=e.x;z=e.z}
+  b=ground(x,z);q.shore=true
+ }
  if((car&&(rigs[e.id].boat&&b>-.12||fleet.some(a=>!a.off&&a!==e&&hypot(x-a.x,z-a.z)<r+rigs[a.id].track+.83&&abs(e.y-a.y)<2&&hypot(x-a.x,z-a.z)<dist(e,a))))||
  (kind==='animal'&&(b<-.55||hypot(x,z)<18.3)&&e.state!=='down')){
   x=e.x;z=e.z;b=floorY;q.hit=true;q.impact=max(q.impact,hypot(vx,vz)*dt)
@@ -110,9 +118,10 @@ function moveFeet(p,x,z,dt){
 }
 function moveWildlife(dt){
  for(let a of animals){
+  if(a.state!=='down'&&!a.speed&&a.onGround&&!a.slideX&&!a.slideZ&&a.y===ground(a.x,a.z)&&getTerrainNormal(a.x,a.z).y>=gradeLimit)continue;
   if(a.state==='down'&&a.age>1.4&&a.onGround&&getTerrainNormal(a.x,a.z).y>=gradeLimit)continue;
   let s=species[a.s],dead=a.state==='down',push=dead?max(0,1-a.age/.7):0;
-  if(!dead)habitats.guide(a,s);
+  if(!dead){ecology.steer(a,s,dt);habitats.guide(a,s)}
   let vx=dead?a.kx*push:sin(a.yaw)*a.speed,vz=dead?a.kz*push:cos(a.yaw)*a.speed;
   let n=Math.ceil(dt*max(30,a.speed*4)),blocked=false;
   for(let i=0;i<n;i++){
@@ -122,6 +131,6 @@ function moveWildlife(dt){
     a.x=ox;a.z=oz;a.y=oy;a.slideX=a.slideZ=0;a.yaw+=pi;blocked=true;break
    }
   }
-  if(blocked&&!dead&&a.speed>.1){a.yaw+=a.id%2?.43:-.43;a.avoid=.35}
+  if(blocked&&!dead&&a.speed>.1){a.avoid=.35;ecology.blocked(a)}
  }
 }

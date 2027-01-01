@@ -47,23 +47,35 @@ function ai(dt){
  a.avoid=max(0,(a.avoid||0)-dt);
  if(s.t===3){bossMind(a,s,ps,dt);continue}
  a.focus=null;
+ if(ecology.counter(a,s,dt))continue;
  if(s.defensive&&defend(a,s,ps,dt))continue;
+ if(s.defensive)ecology.follow(a,null);
  if(!s.defensive)for(let p of ps){let d=dist(p,a);if(d<95&&s.t===3&&!a.seen){announce('Legend spotted • '+s.name);a.seen=true}
  if(mounted(p)&&hunter&&s.h<1.05)continue;
  if(safe(p)||d>best||d>90)continue;
  let angle=bearing(a,p),smell=cos(angle-wind)<-.55,range=s.t===2?80:(mounted(p)?48:p.prone?6:p.crouch?10:p.sprint?47:p.walking?28:18)+(smell?16:0)+(hunter?14:0);
- if(d<range&&(s.t===2||d<10||p.sprint||smell||cos(angle-a.yaw)>-.38&&sight(a,p))){target=p;best=d}}
+ const quiet=!mounted(p)&&(p.crouch||p.prone);
+ if(quiet)range=a.tracking===p.id?max(36,range):p.prone?15:20;
+ if(d<range&&(quiet||s.t===2||d<10||p.sprint||smell||cos(angle-a.yaw)>-.38&&sight(a,p))){target=p;best=d}}
  a.panic-=dt;
  if(hunter&&(!target||best>19)){
- for(let b of animals){if(species[b.s].t!==0||b.live||b.eaten)continue;let d=dist(a,b);if(d<min(37,best)&&sight(a,b)){best=d;target=b}}}
+ const rival=ecology.rival(a);
+ if(rival){best=dist(a,rival);target=rival}
+ else for(let b of animals){
+  if(a===b||a.s===b.s||species[b.s].t===3||b.live||b.eaten||b.youngWild)continue;
+  let d=dist(a,b);
+  if(d<min(ecology.predator(species[b.s])?28:37,best)&&sight(a,b)){best=d;target=b}
+ }}
+ a.tracking=hunter&&target?.tags?target.id:null;
+ ecology.follow(a,hunter?target:null);
  let speed=0,dir=a.yaw,state='graze';
  if(!hunter&&(target||a.panic>0)){if(target){a.away=bearing(a,target)+pi;a.panic=3}dir=a.away;speed=s.v;state='flee'}
  else if(hunter&&target){
  if(s.t===2&&target.tags)a.focus=target.id;dir=bearing(a,target);speed=s.v*(s.t===2?1.28:best>24?.56:1);state='stalk';
- if(best<(mounted(target)?3:1.75)+s.h*.56){speed=0;state='attack';
+ if(best<(target.tags?(mounted(target)?3:1.75)+s.h*.56:ecology.radius(a)+ecology.radius(target)+.88)){speed=0;state='attack';
  if(target.state==='down'){state='eat';target.eat=(target.eat||0)+dt;if(target.eat>7)target.eaten=true}
  else if(s.t===2&&target.tags)epicCombo(a,target,best);
- else if(a.cool<=0){a.cool=1.4;if(mounted(target))ramRig(fleet[target.ride],Math.round(14+s.h*8));else if(target.tags)hurt(target,10+s.t*7);else if((target.hp-=39*s.t)<=0)down(target,dir)}}}
+ else if(a.cool<=0){a.cool=1.4;if(mounted(target))ramRig(fleet[target.ride],Math.round(14+s.h*8));else if(target.tags)hurt(target,10+s.t*7);else ecology.bite(a,target)}}}
  else if(sin(day*.43+a.id)>-.18){state='walk';speed=s.v*.145;dir+=sin(day*.8+a.id)*dt*.7}
  a.state=state;a.speed=speed;a.yaw+=wrapped(dir-a.yaw)*min(1,dt*5);
  }}
@@ -86,6 +98,11 @@ function act(p,cmd,arg){
  if(cmd==='home'){if(safe(p))bank(p);else if(p.hurt>0||p.cd>0)tell(p,'In combat • wait a moment');else if(!p.channel)p.channel=3}
  if(cmd==='take'){
  let a=nearest(p);if(!a){if(safe(p))bank(p);return}
+ if(a.youngWild){
+   p.earned++;animals.splice(animals.indexOf(a),1);
+   if(a.bolt)p.ammo[a.bolt]=min(weapons[a.bolt][1],p.ammo[a.bolt]+1);
+   tell(p,'Young '+species[a.s].name+' · +1 coin');return
+ }
  if(a.tags){p.tags.push(...a.tags);p.records.push(...(a.records||[]))}else if(a.arrow){p.ammo[a.arrow]=min(weapons[a.arrow][1],p.ammo[a.arrow]+1)}
  else{let s=species[a.s];const grade=a.grade||0,risk=1+Math.min(5,p.tags.length)*.1;
  let value=Math.round(s.pts*(a.live?1.5:1)*[1,1.5,3,5][grade]*risk);
@@ -117,7 +134,7 @@ function scoreHunt(p){
 // Vitals inside the torso are tested along the incoming direction through the hide.
 function animalContact(a,o,d,len){
  if(!len)return null;
- const {head,heart,skull,core,b}=wildlife.vitals(a),h=species[a.s].h;
+ const {head,heart,skull,core,b}=wildlife.vitals(a),h=species[a.s].h*(a.size||1);
  function entry(x,y,z,r){
   const dx=x-o.x,dy=y-o.y,dz=z-o.z,dot=dx*d.x+dy*d.y+dz*d.z;
   const disc=dot*dot-len*(dx*dx+dy*dy+dz*dz-r*r);
@@ -143,12 +160,12 @@ function animalContact(a,o,d,len){
  return {at,zone}
 }
 function ballistics(dt){
- let ps=active();
+ if(!shots.length)return;let ps=active(),shootable=animals.concat(reserve.wild());
  shots=shots.filter(b=>{
  let {o,v,p,i}=b,t=min(b.life,dt),end=o.clone().addScaledVector(v,t),d=end.clone().sub(o),len=d.lengthSq(),target=null,best=1.01,zone=null;
  v.y-=9.81*t;v.x+=sin(wind)*1.6*t;v.z+=cos(wind)*1.6*t;b.life-=dt;
  function hit(x,y,z,r,a){let u=clamp(((x-o.x)*d.x+(y-o.y)*d.y+(z-o.z)*d.z)/len);if(u<best&&(x-o.x-d.x*u)**2+(y-o.y-d.y*u)**2+(z-o.z-d.z*u)**2<r*r){target=a;best=u;zone=null}}
- for(let a of animals){if(a.state==='down'||abs(a.x-o.x)>abs(d.x)+7||abs(a.z-o.z)>abs(d.z)+7)continue;
+ for(let a of shootable){if(a.state==='down'||a.trapped||abs(a.x-o.x)>abs(d.x)+7||abs(a.z-o.z)>abs(d.z)+7)continue;
  const contact=animalContact(a,o,d,len);
  if(contact&&contact.at<best){best=contact.at;zone=contact.zone;target=a}}
  if(!b.helper&&!safe(p))for(const r of patrol.targets())for(const h of [.45,1,1.55])hit(r.x,r.y+h,r.z,.45,r);
@@ -162,12 +179,15 @@ function ballistics(dt){
   if(a.guard)reserve.strike(p,a,damage);else if(a.tags)hurt(a,damage,p);
   else{
    if(!b.helper)reserve.report(p,a);
+   if(a.youngWild)reserve.scare(a,p);
+   if(!a.youngWild&&a.hp<=damage&&species[a.s].defensive)ecology.rally(a,p);
    if(!b.helper&&p.ally){p.ally.mark=a.id;p.ally.until=day+10}
    const fatal=(a.hp-=damage)<=0;
    if(fatal){
+    if(a.youngWild)reserve.fallen(a);
     down(a,atan2(v.x,v.z),i===7);if(lessons.deer(a)){a.claim=p.id;p.lesson=max(p.lesson,1)}if(i===3||i===4)a.bolt=i;
-    tell(p,species[a.s].name+(i===7?' captured':' down')+' • collect tag')
-   }else{tell(p,'Hit • '+species[a.s].name+' • '+a.hp+' HP');provoke(a,p)}
+    tell(p,(a.youngWild?'Young ':'')+species[a.s].name+(i===7?' captured':' down')+' • collect tag')
+   }else{tell(p,'Hit • '+species[a.s].name+' • '+a.hp+' HP');if(!a.youngWild)provoke(a,p)}
    const run=fatal&&i!==7?scoreHunt(p):0;
    tell(p,{impact:o.clone().addScaledVector(d,best).toArray(),damage,zone,run,victim:a.id})
   }
@@ -175,7 +195,7 @@ function ballistics(dt){
  }
  o.copy(end);if(b.life<=0&&(i===3||i===4))loot.push({x:o.x,z:o.z,arrow:i,time:day});return b.life>0})}
 function simulate(dt,elapsed=dt){
- day+=dt;updateFleet(dt);reserve.step(dt);moveWildlife(dt);
+ day+=dt;updateFleet(dt);reserve.step(dt);ecology.separate();moveWildlife(dt);
  for(let p of active()){
  if(p.ally)support.follow(p,dt);
  p.cd=max(0,p.cd-dt);p.hurt=max(0,p.hurt-dt);
