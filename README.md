@@ -1,3 +1,26 @@
+# Ridgeline • Phase 3 • Legendary hunts
+
+Extract the ZIP and upload its contents to your existing GitHub Pages root. Keep index.html, .nojekyll, the CSS files, js and assets together. No Firestore rules changes are needed from Phase 2. Refresh all devices and start a new multiplayer room after updating.
+
+## Hunt board
+
+Approach the wooden board in camp. Press L or tap Legendary hunts. Choose one of 11 posters and select Track territory. Follow the direction, distance and radar marker into suitable habitat. Search the area for wildlife. The marker indicates habitat and does not spawn or pinpoint an animal. Review discoveries, danger, rewards and banked trophies with L. Return to the board to choose another hunt.
+
+## Supplies
+
+Open the market with B and select Supplies. Select an item twice to confirm.
+
+- Field bandage costs 20 coins and restores 20 HP with H.
+- Medicine costs 45 coins and restores 50 HP with N.
+- Tap the health shortcuts on touchscreens. Healing stops at 100 HP. Full health leaves supplies untouched.
+- Hire one trail hunter for 200 coins. The ranger follows you on foot, helps against dangerous animals and wildlife you hit, and rejoins you after driving. Your death ends the contract. You still need to harvest and bank tags.
+
+Stock, the active hire and hunt discoveries use the existing profile. Wait for cloud sync before changing devices. Guest progress stays in that browser. As in the earlier market, client-managed inventory is for casual play and cannot enforce a cheat-proof economy.
+
+## Driving
+
+Use E near a vehicle. The Safari Jeep, dirt bike and dune buggy now have animated driver hands, steering, dashboard indicators and movement under braking and acceleration.
+
 # Ridgeline • First hunt and weapon animation update
 
 Upload all extracted files and folders together. Keep index.html in the published root, alongside first-hunt.css. Include both js/first-hunt.js and js/archery.js. Refresh every multiplayer device and start a new room with everyone on this release. No new Firestore rules are needed.

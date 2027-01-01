@@ -30,3 +30,12 @@
 #account #rank{font-size:clamp(14px,1.4vw,19px)}
 #account #shops button{touch-action:manipulation}
 #menu article,#account,#account *:not(button){touch-action:pan-y}
+#packQuick{position:absolute;left:15px;bottom:58px;display:flex;gap:5px}
+#packQuick button{padding:6px 8px;background:#152e28db;border-color:#94eac688;color:#b3ffcd}
+#packQuick button:disabled{opacity:.55}
+#goods.supplies{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(223px,100%),1fr));align-content:start;gap:12px}
+#goods.supplies article div{min-height:56px;font-size:13px}
+#goods.supplies article{padding:16px}
+#outpost nav button{white-space:nowrap}
+@media(max-width:600px){#outpost nav{grid-template-columns:repeat(3,1fr)}#outpost nav input{grid-column:span 2}}
+@media(pointer:coarse),(max-height:560px){#packQuick{left:6px;top:84px;bottom:auto;flex-direction:column}#packQuick button{font-size:10px;padding:6px}}

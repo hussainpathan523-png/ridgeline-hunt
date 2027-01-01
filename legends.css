@@ -1,0 +1,52 @@
+#legendHint{position:absolute;top:83px;left:50%;transform:translateX(-50%);white-space:nowrap;background:#0c201ef2;border-color:#9ddcb488;color:#aff5db!important;padding:7px 12px!important}
+#legends{--gold:#ffbf64;--paper:#eed4a9;width:min(1020px,96vw);height:min(695px,94dvh);max-width:none;max-height:none;border:1px solid #957f55;background:linear-gradient(120deg,#1c322e,#0c191a);color:#fff5e2;border-radius:14px;padding:clamp(10px,2vw,24px);box-shadow:0 14px 70px #020d0ccc;overflow:hidden}
+#legends[open]{display:flex;flex-direction:column;gap:14px}
+#legends::backdrop{background:#03100dd6;backdrop-filter:blur(5px)}
+#legends header,#legends footer,#lgPay,#posters button{display:flex;align-items:center;gap:12px}
+#legends header div{margin-right:auto}
+#legends h2,#lgName{font:700 clamp(24px,3vw,38px)/1.12 Georgia;letter-spacing:-.04em;margin:4px 0}
+#legendCount,#legends footer,#lgHabitat{font:13px/1.4 Arial;color:#cbd9c9}
+#legends footer{justify-content:space-between}
+#legends button{padding:10px 13px}
+#legends button:focus-visible{outline:2px solid var(--gold);outline-offset:-3px}
+#legends .lgMain{display:grid;grid-template-columns:26% 1fr;gap:18px;min-height:0;flex:1}
+#posters,#dossier{overflow:auto;scrollbar-width:thin;scrollbar-color:#a38761 transparent;overscroll-behavior:contain;touch-action:pan-y}
+#posters *,#dossier *{touch-action:pan-y}
+#posters button{width:100%;padding:7px;margin:0 0 6px;text-align:left;border-color:#9baf9e35;background:#0b1819a6;color:#f4e9d4}
+#posters button[aria-pressed=true],#posters button:hover{background:#463e2e;border-color:#edb864}
+#posters small{color:#cbbf9f;letter-spacing:.4px;font:10px monospace;margin-top:5px}
+#posters span,#lgArt{background-image:url(assets/legends.webp);background-size:400% 300%;background-repeat:no-repeat;aspect-ratio:1;display:block}
+#posters span{width:clamp(36px,5vw,60px);flex:none;border-radius:3px}
+#dossier{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:clamp(12px,2vw,27px);border:1px solid #ae8a534d;padding:clamp(10px,2vw,24px);border-radius:8px;background:radial-gradient(ellipse at 22% 38%,#5a4c32,#22251f 48%,#151d1c)}
+.lgPrint{position:relative;background:var(--paper);padding:5% 4% 7%;transform:rotate(-2deg);box-shadow:0 10px 22px #0006;outline:1px solid #794f2e;outline-offset:-7px}
+.lgPrint:before{content:"WANTED";display:block;font:900 clamp(19px,3.55vw,47px)/1 Georgia;text-align:center;color:#472a1b;letter-spacing:.06em;margin:3% auto}
+#lgStatus{color:#883927;text-shadow:none;text-align:center;margin:6% 0 1%;font-size:12px}
+#lgArt{width:96%;margin:auto;mix-blend-mode:multiply}
+#lgName{margin:10px 0;color:#ffebca}
+#lgClue{font:16px/1.55 Georgia;color:#f5dec0;margin:18px 0}
+#lgPay{border-block:1px solid #f9d7a330;padding:13px 0;margin:0 0 18px;justify-content:space-between;color:#c9c3b2;font:11px monospace;text-transform:uppercase}
+#lgPay b{display:block;color:#fff0cc;font:bold 16px Arial;margin-top:5px}
+#lgPay div:first-child b{color:var(--gold)}
+#lgTrack{width:100%;min-height:44px}#lgTrack:disabled{background:#283730;color:#eddec2;border-color:#806e54;cursor:default}
+@media(max-width:740px),(max-height:500px){
+ #legends[open]{gap:7px}#legends{padding:10px}#legends header small,#legends footer span{display:none}
+ #legends h2,#lgName{font-size:22px}#legends button{padding:7px 10px}
+ #legends .lgMain{gap:8px;grid-template-columns:26% 1fr}
+ #posters button{font-size:12px;padding:4px;gap:6px}
+ #lgClue{font-size:13px;line-height:1.35;margin:6px 0}
+ #lgPay{margin-bottom:8px;padding:5px 0}#lgPay b{font-size:13px}
+ #lgTrack{min-height:35px;font-size:12px}
+ #dossier{padding:8px;grid-template-columns:40% 1fr;gap:12px}
+ #lgStatus,#lgDanger{font-size:9px;letter-spacing:1px}
+ #legends footer{display:none}#legendHint{top:62px;font-size:10px!important}
+}
+@media(max-width:600px) and (orientation:portrait){
+ #legends .lgMain{display:flex;flex-direction:column}
+ #posters{flex:none;display:flex;gap:7px;touch-action:pan-x}
+ #posters *{touch-action:pan-x}
+ #posters button{width:146px;flex:none;margin:0}
+ #dossier{display:block;flex:1;padding:14px}
+ .lgPrint{width:55%;margin:0 auto 17px;padding:9px}
+ #lgClue{font-size:16px;margin:12px 0}#lgTrack{min-height:45px}
+ #legendCount{font-size:11px}#legendHint{top:163px}
+}

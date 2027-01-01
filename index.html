@@ -88,9 +88,9 @@ i{display:block;width:145px;height:5px;margin:6px 0;background:#121e21ae}i div{h
 </article></div>
 <div id="shade" hidden></div>
 <div id="hud" hidden>
-<aside id="firstHunt" hidden><div id="questLabel"></div><div id="questName"></div><div id="questTip"></div><div id="questBar"><div></div></div></aside>
+<div id="packQuick" hidden><button id="wrapKey"></button><button id="medKey"></button></div><aside id="firstHunt" hidden><div id="questLabel"></div><div id="questName"></div><div id="questTip"></div><div id="questBar"><div></div></div></aside>
 <div id="guidePin" hidden></div><div id="drawGauge" hidden><div></div><span></span></div>
-<div id="cursorHint" hidden style="position:absolute;left:50%;top:65%;transform:translateX(-50%);padding:10px 15px;border:1px solid #ffbd6a77;border-radius:5px;background:#102020e8;color:#ffcd81;text-align:center;pointer-events:none">Cursor free · Click game to resume</div>
+<button id="legendHint" hidden></button><div id="cursorHint" hidden style="position:absolute;left:50%;top:65%;transform:translateX(-50%);padding:10px 15px;border:1px solid #ffbd6a77;border-radius:5px;background:#102020e8;color:#ffcd81;text-align:center;pointer-events:none">Cursor free · Click game to resume</div>
 <div id="boss" hidden><span id="bossHp"></span><span id="bossName"></span><div style="background:#170e0b;margin-top:5px"><div id="bossFill"></div></div><span id="danger"></span></div><div id="top"></div><div id="compass"></div><div id="actions"><button id="wallet" onclick="window.lodge.open('market')"></button> <button id="home">T · Camp</button> <button id="board">Tab · Scores</button> <button id="settings">☰</button></div>
 <div id="ret"><svg viewBox="0 0 400 400" aria-hidden="true">
 <circle cx="200" cy="200" r="195" stroke="#647c78" stroke-width="2" fill="none"/>
@@ -124,12 +124,12 @@ i{display:block;width:145px;height:5px;margin:6px 0;background:#121e21ae}i div{h
 <script src="./js/highland.js"></script>
 <dialog id="outpost" aria-label="Ridgeline outfitter">
 <header><div><small>RIDGELINE　/　NORTH RANGE</small><h2 id="sectionName"></h2></div><strong id="balance"></strong><button id="exitShop" aria-label="Close">✕</button></header>
-<nav><button id="stock">Market</button><button id="atlas">Journal</button><input type="search" placeholder="Search" id="findItem" aria-label="Search"><select id="rarity" aria-label="Rank"><option>All ranks</option><option>Normal</option><option>Rare</option><option>Epic</option><option>Legendary</option></select></nav>
+<nav><button id="stock">Market</button><button id="supplyTab">Supplies</button><button id="atlas">Journal</button><input type="search" placeholder="Search" id="findItem" aria-label="Search"><select id="rarity" aria-label="Rank"><option>All ranks</option><option>Normal</option><option>Rare</option><option>Epic</option><option>Legendary</option></select></nav>
 <div id="info"></div><main id="goods"></main><footer id="shopHelp"></footer></dialog>
 <link rel="stylesheet" href="first-hunt.css">
 <script src="./js/archery.js"></script>
 <script src="./js/first-hunt.js"></script>
-<script src="./js/market.js"></script>
+<script src="./js/support.js"></script><script src="./js/cockpit.js"></script><script src="./js/market.js"></script>
 <script src="./js/journal.js"></script>
 <dialog id="briefing" aria-labelledby="introTitle">
  <header><div><svg viewBox="0 0 44 21" width="44" height="21" aria-hidden="true"><path fill="#ffbb60" d="M0 20L15 2l6 8 7-10 16 20H33l-5-11-8 11-5-10-8 10Z"/></svg> RIDGELINE</div>
@@ -143,6 +143,16 @@ i{display:block;width:145px;height:5px;margin:6px 0;background:#121e21ae}i div{h
  <button id="bBack">Back</button><button class="gold" id="bNext">Next　→</button></footer>
 </dialog>
 <script src="./js/briefing.js"></script>
+<link rel="stylesheet" href="legends.css">
+<dialog id="legends" aria-labelledby="legendTitle">
+ <header><div><small>NORTH RANGE　 /　 CAMP RECORDS</small><h2 id="legendTitle">Legendary hunts</h2></div><span id="legendCount"></span><button id="legendClose" aria-label="Close">✕</button></header>
+ <div class="lgMain"><nav id="posters" aria-label="Legendary animals"></nav>
+ <section id="dossier"><div class="lgPrint"><div id="lgArt"></div><small id="lgStatus"></small></div>
+ <div class="lgInfo"><small id="lgDanger"></small><h3 id="lgName"></h3><div id="lgHabitat"></div>
+ <p id="lgClue"></p><div id="lgPay"></div><button class="gold" id="lgTrack"></button></div></section></div>
+ <footer><span>Base rewards · Bank trophies at camp to claim XP and points.</span><button id="lgScores">View scores</button></footer>
+</dialog>
+<script src="./js/legends.js"></script>
 <script>loadHighland();frame()</script>
 <script type="module">
 window.openMqttRoom=async function(s,roomCode){
