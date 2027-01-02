@@ -136,6 +136,10 @@ const hunterArt=(()=>{
  }
  function poseHunter(g,p,dt){
   const r=g.data,{torso,head,weapon,limbs,flare,label}=r,seat=mounted(p),bike=seat&&rigs[p.ride].type===1;
+  if(p.fallen){
+   r.wasDown=true;hunterLife.pose(g,p,span,bend);return
+  }
+  if(r.wasDown){r.wasDown=false;g.rotation.set(0,p.yaw,0);r.epoch=-1}
   const snap=r.epoch!==p.epoch||dist(g.position,p)>7||r.ride!==p.ride||r.seat!==p.seat||!g.visible;
   const k=snap?1:1-Math.exp(-dt*19),blend=snap?1:1-Math.exp(-dt*12);
   if(snap){r.kick=0;r.shot=p.shot;r.walk=0;r.load.active=false}
@@ -245,7 +249,7 @@ const hunterArt=(()=>{
 })();
 function others(dt=.016){
  const seen=new Set();cam.updateMatrixWorld();
- if(playing)for(const p of active().flatMap(h=>h.ally&&!mounted(h)?[h,h.ally]:[h]).concat(reserve.units()))if(p.id!==me&&(!mounted(p)||models[p.ride]?.g.visible)){
+ if(playing)for(const p of active().flatMap(h=>h.ally&&!mounted(h)?[h,h.ally]:[h]).concat(reserve.units()))if((p.id!==me||p.fallen)&&(!mounted(p)||models[p.ride]?.g.visible)){
   seen.add(p.id);
   let g=people.get(p.id);
   if(!g){g=hunterArt.create(p);people.set(p.id,g)}

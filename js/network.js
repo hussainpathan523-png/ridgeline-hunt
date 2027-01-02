@@ -162,7 +162,7 @@ function leaveRoom(message='Left room.'){
  session=null;window.room=null;isHost=false;
  s?.local?.close();
  if(s?.room)setTimeout(()=>{try{Promise.resolve(s.room.leave()).catch(()=>{})}catch{}},180);
- if(playing){playing=false;engineAudio();for(let m of models)if(m)m.g.visible=false;reserve.hide();clearInput();panel='';rideView='';document.exitPointerLock?.()}
+ if(playing){hunterLife.reset();playing=false;engineAudio();for(let m of models)if(m)m.g.visible=false;reserve.hide();clearInput();panel='';rideView='';document.exitPointerLock?.()}
  clearInput();resetCursor();gyro=false;prevGyro=null;stamina=100;lastEpoch=nextUI=kick=aiming=walkTime=shake=0;zoom=4;
  cam.fov=64;cam.updateProjectionMatrix();$('code').value='';$('boss').hidden=true;
  for(let e of fx)runtime.recycle(e.obj);fx=[];
@@ -174,7 +174,7 @@ function leaveRoom(message='Left room.'){
 $('leave').onclick=()=>leaveRoom();
 window.addEventListener('pagehide',()=>{if(session)leaveRoom()});
 function command(cmd,arg){
- if(!playing)return;
+ if(!playing||selfP()?.fallen)return;
  let p=selfP();
  if(role==='guest'){if(session?.host)emitTo(session.host,'event',{seq:++inputSeq,pose:pose(p),cmd,arg})}
  else act(p,cmd,arg)
@@ -199,7 +199,7 @@ function sync(dt){
 }
 function applyInput(link,m){
  const p=link.p;
- if(!m.pose||m.pose.epoch!==p.epoch)return;
+ if(p.fallen||!m.pose||m.pose.epoch!==p.epoch)return;
  // Unordered updates must never move a hunter back to an older position.
  if(Number.isSafeInteger(m.seq)){
   if(m.seq<=link.lastPose){if(m.cmd)act(p,m.cmd,m.arg);return}

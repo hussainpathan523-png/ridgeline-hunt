@@ -103,7 +103,7 @@ const reserve=(()=>{
    }else{a.state='walk';walk(a,g,target?15:12,dt)}
   }
  }
- function step(dt){patrol.step(dt);young(dt);for(let p of active())companions(p,dt)}
+ function step(dt){patrol.step(dt);young(dt);for(let p of active())if(!p.fallen)companions(p,dt)}
  const barn=groupAt(scene,0,10,12),roof=std(0x374b45),straw=std(0xb6944f);
  for(let i=-5;i<=5;i+=2){
   for(const z of [-1.55,1.55])piece(barn,box,wood,i,1.5,z,.15,3,.15);
@@ -154,7 +154,7 @@ const reserve=(()=>{
    if(st.dead||st.adult&&!a.rest&&!safe(p)&&!mounted(p))return;
    renderPet({s:a.s,x:i*2-4,z:12,y:10.1,yaw:pi},-40-i,min(st.adult?1:.44,1.42/species[a.s].h),p)
   });
-  for(const q of active())if(!safe(q)&&!mounted(q))for(const a of q.pack||[])renderPet(a,-100-active().indexOf(q)*6-a.i,1,p)
+  for(const q of active())if(!q.fallen&&!safe(q)&&!mounted(q))for(const a of q.pack||[])renderPet(a,-100-active().indexOf(q)*6-a.i,1,p)
  }
  let base;
  function chart(){

@@ -1,3 +1,7 @@
+# Ridgeline • Phase 7 • Hunter update
+
+Hunters start with 150 HP. Footsteps follow pace and terrain. On death the hunter collapses, then respawns at camp after three seconds. Adult Epic harvests pay 100 coins and Legendary harvests pay 500 coins. Existing saves and Firestore rules remain compatible.
+
 # Ridgeline • Phase 6 • Living skies and performance
 
 Extract everything, including js/surface-worker.js, into your existing GitHub Pages publishing folder. Keep index.html at its root. Refresh all devices and start a fresh multiplayer room using this release. The previous save format and Firestore rules are unchanged.
@@ -76,7 +80,7 @@ Open the market with B and select Supplies. Select an item twice to confirm.
 
 - Field bandage costs 20 coins and restores 20 HP with H.
 - Medicine costs 45 coins and restores 50 HP with N.
-- Tap the health shortcuts on touchscreens. Healing stops at 100 HP. Full health leaves supplies untouched.
+- Tap the health shortcuts on touchscreens. Healing stops at 150 HP. Full health leaves supplies untouched.
 - Hire one trail hunter for 200 coins. The ranger follows you on foot, helps against dangerous animals and wildlife you hit, and rejoins you after driving. Your death ends the contract. You still need to harvest and bank tags.
 
 Stock, the active hire and hunt discoveries use the existing profile. Wait for cloud sync before changing devices. Guest progress stays in that browser. As in the earlier market, client-managed inventory is for casual play and cannot enforce a cheat-proof economy.

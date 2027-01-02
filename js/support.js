@@ -1,7 +1,7 @@
 const support=(()=>{
  const items=[
   {id:'wrap',name:'Field bandage',price:20,hp:20,key:'H',color:'#f5bf70',text:'Restore 20 HP after a hit. Keep a few for the trail.'},
-  {id:'med',name:'Medicine',price:45,hp:50,key:'N',color:'#7cdebc',text:'Restore 50 HP when a hunt goes wrong. Health caps at 100.'},
+  {id:'med',name:'Medicine',price:45,hp:50,key:'N',color:'#7cdebc',text:'Restore 50 HP when a hunt goes wrong. Health caps at 150.'},
   {id:'partner',name:'Trail hunter',price:200,contract:true,color:'#a4c8f5',text:'Follows on foot and fires at wildlife you hit or that threatens you. Rejoins after driving. Leaves when you die.'}
 ,
   {id:'trap',name:'Folding trap',uses:2,price:500,color:'#eabb78',text:'Two uses. Find a young animal beside its mother. Stand within 28 m on dry land. Press P to set the trap, add bait and retreat at least 9 m. Approach the closed cage to collect.'},
@@ -20,7 +20,7 @@ const support=(()=>{
  function cards(bag,confirm){
   return items.map((v,i)=>{
    let count=bag[v.id]||0,full=v.contract&&count;
-   return `<article style="--tone:${v.color};--paint:${v.color}"><small>${v.contract?'Companion':v.hp?'Recovery':'Stable'} <b>${v.contract?(full?'On duty':'Until death'):count+(v.uses?' uses':' in pack')}</b></small><svg viewBox="0 0 200 92">${art[i]}</svg><h3>${v.name}</h3><div>${v.text}</div><button data-supply="${v.id}" ${full||bag.balance<v.price?'disabled':''}>${full?'Hired':(confirm===v.id?'Confirm':v.contract?'Hire':'Buy')+' · ◉ '+v.price}</button>${playing&&count&&v.hp?'<button data-dose="'+v.id+'" '+(selfP().hp>=100?'disabled':'')+'>Use · +'+v.hp+' HP</button>':''}</article>`
+   return `<article style="--tone:${v.color};--paint:${v.color}"><small>${v.contract?'Companion':v.hp?'Recovery':'Stable'} <b>${v.contract?(full?'On duty':'Until death'):count+(v.uses?' uses':' in pack')}</b></small><svg viewBox="0 0 200 92">${art[i]}</svg><h3>${v.name}</h3><div>${v.text}</div><button data-supply="${v.id}" ${full||bag.balance<v.price?'disabled':''}>${full?'Hired':(confirm===v.id?'Confirm':v.contract?'Hire':'Buy')+' · ◉ '+v.price}</button>${playing&&count&&v.hp?'<button data-dose="'+v.id+'" '+(selfP().hp>=HUNTER_HP?'disabled':'')+'>Use · +'+v.hp+' HP</button>':''}</article>`
   }).join('')
  }
  let ticks={},cool=0,retry=0;
@@ -41,7 +41,7 @@ const support=(()=>{
   if(!playing||time<cool)return;
   const p=selfP();
   if(!journal.bag()[id])return note('Empty pack · Open Market → Supplies');
-  if(p.hp>=100)return note('Already at full health');
+  if(p.hp>=HUNTER_HP)return note('Already at full health');
   cool=time+.65;command('dose',{id,n:(p.doses?.[id]||0)+1,life:p.deaths||0});
   journal.track()
  }
@@ -49,9 +49,9 @@ const support=(()=>{
   if(!v||v.life!==(p.deaths||0))return;
   if(cmd==='dose'){
    const item=items.find(i=>i.id===v.id&&i.hp);
-   if(!item||p.hp>=100||v.n!==(p.doses?.[v.id]||0)+1)return;
+   if(!item||p.hp>=HUNTER_HP||v.n!==(p.doses?.[v.id]||0)+1)return;
    (p.doses??={})[v.id]=v.n;
-   const heal=min(item.hp,100-p.hp);p.hp+=heal;tell(p,item.name+' · +'+Math.round(heal)+' HP');return
+   const heal=min(item.hp,HUNTER_HP-p.hp);p.hp+=heal;tell(p,item.name+' · +'+Math.round(heal)+' HP');return
   }
   if(!v.wanted){p.ally=null;return}
   if(!p.ally){
@@ -99,7 +99,7 @@ const support=(()=>{
   for(const v of items.slice(0,2)){
    const b=$(v.id+'Key');b.hidden=!bag[v.id];
    b.textContent=(touch?'':v.key+' · ')+'+'+v.hp+' HP ×'+bag[v.id];
-   b.disabled=p.hp>=100
+   b.disabled=p.hp>=HUNTER_HP
   }
  }
  return {begin,items,cards,use,action,settle,follow,hud,checkHire}

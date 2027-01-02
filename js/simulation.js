@@ -1,3 +1,4 @@
+const HUNTER_HP=150,RESPAWN=3;
 const weapons=[
 // label, capacity, damage, speed, interval, reload, zoom, spread, pellets
 ['Bolt-action sniper',5,162,410,1.22,1.38,5,.0006,1],
@@ -13,7 +14,7 @@ const radius=p=>hypot(p.x,p.z),safe=p=>radius(p)<=18,dist=(a,b)=>hypot(a.x-b.x,a
 let playing=false,me='host',role='solo',players={},animals=[],loot=[],shots=[],serial=0,roomCode='',tick=0,dtAI=0,toastUntil=0;
 const eyeHeight=p=>ground(p.x,p.z)<-1?1.66:p.prone?.49:p.crouch?1.04:1.66;
 function slots(p){return [...new Set([p.primary,1,2,5,3])].slice(0,4)}
-function player(id,name,kit){return {...motion(10),id,name,kit,ride:-1,seat:-1,steering:0,throttle:0,x:0,z:5,y:10,yaw:0,pitch:0,hp:100,lesson:0,bank:0,earned:0,tags:[],records:[],book:{},grace:60,online:true,channel:0,hurt:0,prone:false,crouch:false,sprint:false,walking:false,shot:0,anim:0,ammo:weapons.map(w=>w[1]),reload:0,cd:0,camp:true,epoch:0}}
+function player(id,name,kit){return {...motion(10),id,name,kit,ride:-1,seat:-1,steering:0,throttle:0,x:0,z:5,y:10,yaw:0,pitch:0,hp:HUNTER_HP,lesson:0,bank:0,earned:0,tags:[],records:[],book:{},grace:60,online:true,channel:0,hurt:0,prone:false,crouch:false,sprint:false,walking:false,shot:0,anim:0,ammo:weapons.map(w=>w[1]),reload:0,cd:0,camp:true,epoch:0}}
 const selfP=()=>players[me];
 function note(msg,t=3){if(msg?.impact){combatHUD.hit(msg);return}$('notice').textContent=msg;toastUntil=time+t}
 function tell(p,msg){if(p.id===me)note(msg);else sendTo(p.id,{note:msg})}
@@ -39,7 +40,7 @@ function sight(a,b){
  for(let j=1;j<6;j++){let k=j/6;if(ground(mix(a.x,b.x,k),mix(a.z,b.z,k))>mix(ground(a.x,a.z),ground(b.x,b.z),k)+1.15)return false}return true}
 function down(a,yaw,live=false){a.state='down';a.foe=a.focus=null;a.windup=0;a.age=0;a.roll=0;a.spin=1.7;a.live=live;a.kx=sin(yaw)*3;a.kz=cos(yaw)*3;a.speed=0}
 function ai(elapsed){
- let ps=active();
+ let ps=active().filter(p=>!p.fallen);
  for(let a of animals){
  const dt=runtime.think(a,ps,elapsed);if(!dt)continue;
  a.age+=dt;a.cool-=dt;
@@ -83,12 +84,16 @@ function ai(elapsed){
 function bank(p){if(!p.tags.length)return;let total=p.tags.reduce((a,b)=>a+b,0);p.bank+=total;if(p.lessonTag){p.lesson=3;p.lessonTag=false}
  for(const key of p.records){p.book[key]=(p.book[key]||0)+1}
  p.records=[];p.tags=[];tell(p,'Banked +'+total+' points')}
-function camp(p){dismount(p);Object.assign(p,{...motion(10),x:0,z:5,y:10,hp:100,grace:60,channel:0,camp:true,epoch:p.epoch+1});bank(p)}
+function camp(p){dismount(p);Object.assign(p,{...motion(10),x:0,z:5,y:10,hp:HUNTER_HP,grace:60,channel:0,camp:true,epoch:p.epoch+1});bank(p)}
 function hurt(p,d,killer,fall=false){
- if(safe(p)&&!fall)return;p.hurt=4;p.channel=0;p.hp-=d;
- if(p.hp<=0){p.heat=0;p.ally=null;p.deaths=(p.deaths||0)+1;if(p.tags.length)loot.push({x:p.x,z:p.z,tags:p.tags,records:p.records,time:day});p.tags=[];p.records=[];p.lessonTag=false;camp(p);announce(p.name+' fell to '+(killer?killer.name:fall?'a fall':'wildlife')+' • respawned at camp')}}
+ if(p.fallen||safe(p)&&!fall)return;p.hurt=4;p.channel=0;p.hp-=d;
+ if(p.hp<=0){p.heat=0;p.ally=null;p.deaths=(p.deaths||0)+1;if(p.tags.length)loot.push({x:p.x,z:p.z,tags:p.tags,records:p.records,time:day});p.tags=[];p.records=[];p.lessonTag=false;
+ dismount(p);
+ Object.assign(p,{hp:0,fallen:RESPAWN,epoch:p.epoch+1,walking:false,sprint:false,reload:0,draw:0,channel:0,cd:0,vy:0,heat:0});
+ announce(p.name+' fell to '+(killer?killer.name:fall?'a fall':'wildlife'))}}
 function nearest(p){return [...loot,...animals.filter(a=>a.state==='down')].filter(a=>dist(a,p)<4.8).sort((a,b)=>dist(a,p)-dist(b,p))[0]}
 function act(p,cmd,arg){
+ if(p.fallen)return;
  if(cmd==='reserve')return reserve.action(p,arg);
  if(cmd==='companion'||cmd==='dose')return support.action(p,cmd,arg);
  if(cmd==='finish'){if(Number.isInteger(arg)&&catalog[arg])p.finish=arg;else p.finish=-1;return}
@@ -171,7 +176,7 @@ function ballistics(dt){
  if(contact&&contact.at<best){best=contact.at;zone=contact.zone;target=a}}
  if(!b.helper&&i!==6)skyLife.check(p,o,d,hit);
  if(!b.helper&&!safe(p))for(const r of patrol.targets())for(const h of [.45,1,1.55])hit(r.x,r.y+h,r.z,.45,r);
- if(!b.helper&&!p.grace&&!safe(p))for(let a of ps)if(a!==p&&!a.grace&&!safe(a))for(let j of [.36,.98,1.55])hit(a.x,a.y+j*(a.prone?.28:a.crouch?.67:1),a.z,.37,a);
+ if(!b.helper&&!p.grace&&!safe(p))for(let a of ps)if(a!==p&&!a.fallen&&!a.grace&&!safe(a))for(let j of [.36,.98,1.55])hit(a.x,a.y+j*(a.prone?.28:a.crouch?.67:1),a.z,.37,a);
  for(let j=0;j<=1;j+=.125){if(j>=best)break;let x=o.x+d.x*j,z=o.z+d.z*j;if(o.y+d.y*j<ground(x,z)){target=null;b.life=0;end.copy(o).addScaledVector(d,j);break}}
  if((target||b.life<=0)&&[3,4,7].includes(i)){
   stopArrow(p.id,b.sequence);broadcast({stopArrow:[p.id,b.sequence]})
@@ -200,10 +205,15 @@ function ballistics(dt){
 function simulate(dt,elapsed=dt){
  day+=dt;updateFleet(dt);reserve.step(dt);ecology.separate();moveWildlife(dt);
  for(let p of active()){
+ if(p.fallen){
+  p.fallen=max(0,p.fallen-dt);
+  if(p.fallen<.00001){p.fallen=0;camp(p);tell(p,'Back at camp · '+HUNTER_HP+' HP')}
+  continue
+ }
  if(p.ally)support.follow(p,dt);
  p.cd=max(0,p.cd-dt);p.hurt=max(0,p.hurt-dt);
  if(p.reload&&(p.reload=max(0,p.reload-elapsed))===0)p.ammo[p.kit]=weapons[p.kit][1];
- if(safe(p)){if(!p.camp)bank(p);p.camp=true;p.grace=60;p.hp=min(100,p.hp+dt*14)}
+ if(safe(p)){if(!p.camp)bank(p);p.camp=true;p.grace=60;p.hp=min(HUNTER_HP,p.hp+dt*14)}
  else{p.camp=false;p.grace=max(0,p.grace-dt)}
  if(p.channel){if(p.walking)p.channel=0;else if((p.channel-=dt)<=0)camp(p)}
  }

@@ -67,7 +67,7 @@ let winded=false;
 let keys={},joyX=0,joyZ=0,rx=0,ry=0,stamina=100,holding=false,sensitivity=1,gyro=false,panel='',lastEpoch=0,fingers={},prevGyro=null;
 const unlock=()=>{try{audioCtx??=new AudioContext();audioCtx.resume()}catch{}};
 function lock(){if(!mouseReleased&&(!touch||matchMedia('(pointer:fine)').matches)&&playing&&!panel)try{render.domElement.requestPointerLock()?.catch(()=>{})}catch{}}
-function look(x,y){if(!playing||panel)return;let p=selfP(),k=sensitivity*.0024*(touch?1.62:1)*cam.fov/64;
+function look(x,y){if(selfP()?.fallen||!playing||panel)return;let p=selfP(),k=sensitivity*.0024*(touch?1.62:1)*cam.fov/64;
  p.yaw-=x*k;p.pitch=clamp(p.pitch-y*k,-1.51,1.51)}
 function jump(){let p=selfP();p.prone=false;if(p.onGround&&stamina>6&&getTerrainNormal(p.x,p.z).y>=gradeLimit){p.vy=7.7;p.onGround=false;p.highestAirY=p.y;stamina-=6}}
 function toggleAim(){ads=!ads;$('aim').classList.toggle('active',ads)}
@@ -100,7 +100,7 @@ let actions={ride:()=>{unlock();command('ride')},home:()=>command('home'),board:
 for(let n=0;n<4;n++)actions['slot'+n]=()=>chooseSlot(n);
 for(let id in actions)if($(id))$(id).onclick=actions[id];
 onkeydown=e=>{
- if(e.repeat)return;
+ if(e.repeat||selfP()?.fallen)return;
  if($('reservePanel').open){if(['KeyP','Escape'].includes(e.code)){e.preventDefault();reserve.close()}return}
  if($('legends').open){
   if(['Escape','KeyL','KeyM'].includes(e.code)){e.preventDefault();huntBoard.close()}
@@ -156,7 +156,7 @@ onmousemove=e=>{
  if(Math.abs(dx)<350&&Math.abs(dy)<350)look(dx||0,dy||0)
 };
 surface.onmousedown=e=>{
- if(!playing||panel||e.sourceCapabilities?.firesTouchEvents)return;
+ if(!playing||selfP()?.fallen||panel||e.sourceCapabilities?.firesTouchEvents)return;
  surface.focus({preventScroll:true});e.preventDefault();unlock();
  if(mouseReleased){resetCursor();lock();return}
  previousMouse={x:e.clientX,y:e.clientY};
@@ -168,7 +168,7 @@ surface.onmousedown=e=>{
 onmouseup=e=>{if(e.button===0)holding=false;if(e.button===2)ads=false};
 onwheel=e=>{if(playing&&ads&&selfP().kit===0)zoom=e.deltaY<0?8:4};
 function finger(e){
- if(!playing||panel)return;
+ if(!playing||selfP()?.fallen||panel)return;
  for(let t of e.changedTouches){
  let x=t.clientX,y=t.clientY,id=t.identifier,f=fingers[id];
  if(e.type==='touchstart'){
@@ -197,7 +197,9 @@ function movePlayer(dt){
  p.walking=length>.08;p.sprint=!!(p.walking&&!p.prone&&!p.crouch&&!ads&&(keys.ShiftLeft||keys.ShiftRight||hypot(joyX,joyZ)>(p.sprint?.83:.93))&&!winded);
  stamina=clamp(stamina+(p.sprint?-7:5)*dt,0,100);
  let speed=swim?3.4:p.prone?1.05:p.crouch?2:ads?2.6:p.sprint?10.2:5.2,k=speed/max(1,length);
+ const oldX=p.x,oldZ=p.z;
  moveFeet(p,(cos(p.yaw)*a+sin(p.yaw)*b)*k,(cos(p.yaw)*b-sin(p.yaw)*a)*k,dt);
+ hunterLife.step(p,hypot(p.x-oldX,p.z-oldZ),swim);
  if(p.walking&&p.onGround)walkTime+=dt*speed*1.85;
  else walkTime+=wrapped(-walkTime)*min(1,dt*10);
  cam.position.set(p.x,p.y+eyeHeight(p)+.022*sin(walkTime*2),p.z);cam.rotation.set(p.pitch,p.yaw,0,'YXZ');
@@ -214,7 +216,7 @@ function hud(p){
  $('compass').innerHTML='· ┊ '+dir+' '+Math.round(heading)+'° ┊ ·<br>Wind '+arrow(wind)+' &nbsp; '+(track?'Tracks '+arrow(bearing(p,track))+' '+Math.ceil(range)+'m':'');
  $('scan').textContent=target?(target.youngWild?'Young ':'')+species[target.s].name+' · '+Math.ceil(best)+' m'+(target.state==='down'?' · DOWN':target.state==='charge'?' · CHARGING':''):'';
  $('health').textContent=Math.ceil(p.hp)+' HP · '+(p.prone?'PRONE':p.crouch?'STEALTH':p.sprint?'SPRINT':h<-1?'SWIM':Math.round(radius(p))+' m '+arrow(bearing(p,{x:0,z:0})));
- $('life').style.width=p.hp+'%';$('energy').style.width=stamina+'%';
+ $('life').style.width=(100*p.hp/HUNTER_HP)+'%';$('energy').style.width=stamina+'%';
  $('ammo').innerHTML=(catalog[activeFinish(p.kit)]?.name||weapons[p.kit][0])+'<br>'+(p.reload?'Reloading…':p.kit===6?'Melee':'<strong>'+p.ammo[p.kit]+'</strong> / '+weapons[p.kit][1])+(ads&&p.kit===0?' · '+zoom+'×':'');
  $('ret').style.setProperty('--dot',p.cd||p.reload||!p.ammo[p.kit]?'#ff5346':'#a1ff95');
  if(touch){$('zoom').textContent=zoom+'×';$('aim').classList.toggle('active',ads);$('duck').classList.toggle('active',p.crouch);$('lie').classList.toggle('active',p.prone);
@@ -232,9 +234,9 @@ function draw(dt){
  else if(briefing.active())briefing.showAnimal();
  else animal({x:1.83,z:-21.4,s:0,yaw:-1.05,id:0,state:'idle',age:1},5);
  if(playing)reserve.draw(p,dt);wildlife.finish();for(let o of animalParts)flush(o);
- skyLife.draw();others(dt);render.autoClear=false;render.clear();render.render(scene,cam);combatHUD.drawHits(playing?p:null);if(playing&&!mounted(p))drawGun(p,dt)}
+ skyLife.draw();others(dt);render.autoClear=false;render.clear();render.render(scene,cam);combatHUD.drawHits(playing?p:null);if(playing&&!p.fallen&&!mounted(p))drawGun(p,dt)}
 $('status').textContent='Host or join before entering for multiplayer';
-let previousHP=100;
+let previousHP=HUNTER_HP;
 let visualDelta=1/60,frames=0,stampFPS=0,lastFPS=0;
 function frame(){
  requestAnimationFrame(frame);if(!tuning.begin(performance.now()))return;visualDelta=min(.5,clock.getDelta());let dt=min(.1,visualDelta);time+=dt;
@@ -244,9 +246,9 @@ function frame(){
   if(++frames&&ms-stampFPS>=1000){lastFPS=Math.round((frames-1)*1000/(ms-stampFPS));frames=1;stampFPS=ms;
    const meter=$('frameMeter');if(meter)meter.textContent=lastFPS+' FPS · '+render.domElement.width+' × '+render.domElement.height
   }
- movePlayer(dt);archery.tick(selfP(),dt);if(role!=='guest')simulate(dt,visualDelta);sync(dt);journal.track();renderFleet(dt);rideCamera(dt);bossDraw(dt);
+ if(!selfP().fallen){movePlayer(dt);archery.tick(selfP(),dt)}if(role!=='guest')simulate(dt,visualDelta);sync(dt);journal.track();renderFleet(dt);rideCamera(dt);bossDraw(dt);
  if(shake>0){shake=max(0,shake-dt);cam.rotation.x+=sin(time*55)*shake*.076;cam.rotation.z+=cos(time*47)*shake*.045}
- engineAudio();motes(dt);hud(selfP());let hp=selfP().hp;
+ engineAudio();motes(dt);hunterLife.update(selfP());if(!selfP().fallen)hud(selfP());let hp=selfP().hp;
  if(hp<previousHP){$('shade').style.boxShadow='inset 0 0 16vw #b52818';setTimeout(()=>$('shade').style.boxShadow='',420)}previousHP=hp;
  fx=fx.filter(e=>{e.obj.position.addScaledVector(e.v,dt);e.v.y-=9.81*dt;
  if(e.arrow){e.v.x+=sin(wind)*1.6*dt;e.v.z+=cos(wind)*1.6*dt;e.obj.quaternion.setFromUnitVectors(V(0,0,-1),e.v.clone().normalize());if(e.obj.position.y<ground(e.obj.position.x,e.obj.position.z))e.life=0}

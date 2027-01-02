@@ -1,6 +1,6 @@
 // Stable inventory IDs are array positions. Append new models without reordering.
 const ranks=['Normal','Rare','Epic','Legendary'],rankColors=['#c3d5be','#70c9ff','#c69bff','#ffbd57'];
-for(const s of species)s.coins=[Math.min(10,Math.max(1,Math.round(s.pts/25))),11+s.id%4,15+s.id%6,30][s.t];
+for(const s of species)s.coins=[Math.min(10,Math.max(1,Math.round(s.pts/25))),11+s.id%4,100,500][s.t];
 const catalog=[
  ['Copperhead',5,100,0,5,'#803c25','#ffab66'],
  ['Alder Ridge',2,220,0,7,'#686c42','#d8e5a7'],

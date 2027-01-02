@@ -9,7 +9,7 @@ const briefing=(()=>{
    copy:'Take your shot, then move close to harvest for coins. Return to camp to bank your trophy and XP. If you die, you drop unbanked trophies.',
    keys:[['RMB','Aim'],['LMB','Fire'],['F','Harvest'],['T','Camp']],mobile:[['Aim',''],['Fire',''],['Harvest',''],['Camp','Return']]},
   {label:'Legendary wildlife',title:['Find the','Golden Stag'],name:'Golden Stag',yaw:-.92,
-   copy:'Search the forest beyond 1,140 m from camp. A legendary harvest earns 30 coins. Spend your coins on weapons in the market.',
+   copy:'Search the forest beyond 1,140 m from camp. Epic harvests earn 100 coins and legendary harvests earn 500. Spend your coins on weapons in the market.',
    keys:[['J','Journal'],['B','Market'],['M','Menu']],mobile:[['◉','Market & journal'],['☰','Menu']]}
  ];
  for(const page of pages)page.animal=species.find(s=>s.name===page.name);
